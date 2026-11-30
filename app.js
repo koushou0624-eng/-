@@ -118,6 +118,9 @@
 
   let state = load();
   const cur = () => state.cases.find((c) => c.id === state.currentId) || state.cases[0];
+  // 見積だけ（まだ現場でない）は c.quote = 'open'（見積中）／'lost'（失注）。受注したら c.quote を消して現場にする
+  const isQuote = (c) => !!(c && c.quote);
+  const sitesOnly = () => state.cases.filter((c) => !c.quote);
 
   // ---------- フォーム <-> データ ----------
   function fillForm(form, obj) {
@@ -262,7 +265,7 @@
   // ---------- 描画 ----------
   function renderCaseSelect() {
     const sel = $('#caseSelect');
-    sel.innerHTML = state.cases.map((c) => `<option value="${c.id}" ${c.id === state.currentId ? 'selected' : ''}>${esc(c.clientName ? c.clientName + '様邸' : '（名前未入力の現場）')}${c.siteAddress ? '（' + esc(c.siteAddress) + '）' : ''}</option>`).join('');
+    sel.innerHTML = sitesOnly().map((c) => `<option value="${c.id}" ${c.id === state.currentId ? 'selected' : ''}>${esc(c.clientName ? c.clientName + '様邸' : '（名前未入力の現場）')}${c.siteAddress ? '（' + esc(c.siteAddress) + '）' : ''}</option>`).join('');
   }
 
   function renderSchedule(c) {
@@ -856,7 +859,7 @@
   }
   // 使った現場（期間・日数・この現場の分）と、別の現場へ移す
   function movesHtml(l, c) {
-    const a = leaseAlloc(l, c), others = state.cases.filter((x) => x.id !== c.id);
+    const a = leaseAlloc(l, c), others = sitesOnly().filter((x) => x.id !== c.id);
     const list = a.iv.map((x) => { const o = a.out[x.caseId] || {}; const cc = state.cases.find((y) => y.id === x.caseId);
       return `<li><span class="mv-site ${x.caseId === c.id ? 'me' : ''}">${esc(cc ? caseName(cc) : '？')}</span><span class="mv-when">${md(isoOf(x.from))}〜${x.to >= today() && !l.end ? '今' : md(isoOf(x.to))}（${dCount(x.from, x.to)}日）</span>${x.mid ? `<button type="button" class="mv-del" data-mvdel="${x.mid}" data-lid2="${l.id}" aria-label="この移動を取り消す">×</button>` : ''}</li>`; }).join('');
     const multi = a.iv.length > 1;
@@ -1057,7 +1060,7 @@
     KJCore.setCustomTypes(state.settings.customTypes);
     const te = $('#typeEditor'); const ae = document.activeElement; if (te && !te.dataset.keep && !(te.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox')) renderTypeEditor();
     const c = cur(), s = state.settings;
-    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
+    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); if (curSec === 'quote') renderQuotes(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
   }
 
   // ---------- イベント ----------
@@ -1089,11 +1092,12 @@
   };
   const SECTIONS = {
     home: ['home', 'monthly'],
+    quote: ['quotes'],
     site: [].concat(...Object.values(GROUPS).map((g) => g.tabs)),
     line: ['linelog'],
     settings: ['settings'],
   };
-  const TAB_LABELS = { labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
+  const TAB_LABELS = { quotes: '見積', labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
   const secOf = (tab) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(tab)) || 'home';
   const groupOf = (tab) => Object.keys(GROUPS).find((g) => GROUPS[g].tabs.includes(tab));
   let curSec = 'home';
@@ -1101,7 +1105,10 @@
   $$('#tabs button').forEach((b) => { if (TAB_LABELS[b.dataset.tab]) b.textContent = TAB_LABELS[b.dataset.tab]; });
   function setSection(sec, openTab = true) {
     curSec = sec;
-    $$('#mainNav button').forEach((b) => b.classList.toggle('active', b.dataset.sec === (sec === 'site' ? 'home' : sec)));
+    // 見積を開いたまま現場の画面へ行かないように、ほかの場所へ移ったら現場を選び直す
+    if (sec !== 'site' && sec !== 'quote' && isQuote(cur()) && sitesOnly().length) { state.currentId = sitesOnly()[0].id; fillForm(caseForm, cur()); }
+    $$('#mainNav button').forEach((b) => b.classList.toggle('active', b.dataset.sec === (sec === 'site' ? (isQuote(cur()) ? 'quote' : 'home') : sec)));
+    if (sec === 'quote') renderQuotes();
     document.body.dataset.section = sec;
     if (openTab) { const tabs = SECTIONS[sec]; const t = sec === 'home' ? 'home' : lastTab[sec] && tabs.includes(lastTab[sec]) ? lastTab[sec] : tabs[0]; $(`#tabs button[data-tab="${t}"]`).click(); }
     renderSiteHead();
@@ -1119,6 +1126,7 @@
     const box = $('#siteHead'); if (!box) return;
     if (curSec !== 'site') { box.hidden = true; return; }
     const c = cur(), active = $('#tabs button.active'), tab = active ? active.dataset.tab : 'manifest', g = groupOf(tab) || 'waste';
+    if (isQuote(c)) { box.hidden = false; box.innerHTML = quoteHeadHtml(c); return; }
     lastOfGroup[g] = tab;
     const [, st] = caseStatus(c);
     const sub = [c.siteAddress, st + (c.startDate ? `（${md(c.startDate)}〜${md(c.endDate)}）` : '')].filter(Boolean).join('・');
@@ -1130,6 +1138,7 @@
       <div class="seg4">${Object.keys(GROUPS).filter((k) => !GROUPS[k].hidden).map((k) => `<button type="button" data-group="${k}" class="${k === g ? 'on' : ''}">${GROUPS[k].label}</button>`).join('')}</div>${chips}`;
   }
   $('#siteHead').addEventListener('click', (e) => {
+    if (quoteHeadClick(e)) return;
     if (e.target.closest('[data-back]')) { setSection('home'); return; }
     const gb = e.target.closest('[data-group]'); if (gb) { openCase(null, gb.dataset.group); return; }
     const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go);
@@ -1170,7 +1179,7 @@
     const alerts = [].concat(heavy, a.lease, a.manifest, a.schedule);
     const wd = '日月火水木金土'[now.getDay()];
     const order = { live: 0, plan: 1, done: 2 };
-    const cases = state.cases.slice().sort((x, y) => order[caseStatus(x)[0]] - order[caseStatus(y)[0]]);
+    const cases = sitesOnly().sort((x, y) => order[caseStatus(x)[0]] - order[caseStatus(y)[0]]);
     const allT = cases.reduce((s2, c) => s2 + monthDisp(c, ym).t, 0);
     const cnt = { live: 0, plan: 0, done: 0 }; cases.forEach((c) => cnt[caseStatus(c)[0]]++);
     if (!cnt[homeFilter] && !homeFilterSet) homeFilter = cnt.live ? 'live' : cnt.plan ? 'plan' : 'live';
@@ -1228,7 +1237,7 @@
     if (act.dataset.act === 'newcase') openCaseSheet();
     if (act.dataset.act === 'monthly') { monthlyYm = todayIso().slice(0, 7); go('monthly'); }
     if (act.dataset.act === 'record') {
-      const live = state.cases.filter((c) => caseStatus(c)[0] === 'live');
+      const live = sitesOnly().filter((c) => caseStatus(c)[0] === 'live');
       openRec((live.find((c) => c.id === state.currentId) || live[0] || cur()).id);
     }
   });
@@ -1293,8 +1302,8 @@
   const chipBtn = (attr, v, label, on, extra = '') => `<button type="button" class="cbtn ${on ? 'on' : ''}" data-${attr}="${esc(String(v))}" ${extra}>${label}</button>`;
   function renderRec() {
     if (!R) return;
-    const cases = state.cases.filter((c) => caseStatus(c)[0] !== 'done');
-    const list = cases.length ? cases : state.cases;
+    const cases = sitesOnly().filter((c) => caseStatus(c)[0] !== 'done');
+    const list = cases.length ? cases : sitesOnly();
     if (!list.some((c) => c.id === R.caseId)) list.unshift(state.cases.find((c) => c.id === R.caseId) || cur());
     const t = recTypes(), types = R.more ? [...t.main, ...t.rest] : t.main;
     const disp = recDisposers();
@@ -1806,6 +1815,78 @@
     m[f] = f === 'rate' ? Math.max(0, num(e.target.value)) : e.target.value.trim(); save(); renderAll();
     if (f === 'rate') toast(`${m.name || 'この人'}の日当を¥${yen(m.rate)}にしました（今までの出面も計算し直し）`);
   });
+
+  // ---------- 見積（現場とは別の一覧） ----------
+  let quoteFilter = 'open';
+  const qArmed = {};
+  const armTwice = (key, b, label) => {
+    if (qArmed[key]) { clearTimeout(qArmed[key]); delete qArmed[key]; return true; }
+    const old = b.textContent; b.textContent = label; qArmed[key] = setTimeout(() => { b.textContent = old; delete qArmed[key]; }, 3000); return false;
+  };
+  const qName = (c) => (c.clientName ? c.clientName + '様邸' : 'お客さん未入力の見積');
+  const qBuilding = (c) => [c.siteAddress, STRUCT_S[c.structure], c.floors && c.floors + '階', num(c.floorArea) ? c.floorArea + '㎡' : ''].filter(Boolean).join('・');
+  function renderQuotes() {
+    const box = $('#quotesOut'); if (!box) return;
+    const qs = state.cases.filter(isQuote), won = state.cases.filter((c) => !c.quote && c.wonAt);
+    const open = qs.filter((c) => c.quote !== 'lost'), lost = qs.filter((c) => c.quote === 'lost');
+    const pick = { open, won, lost }[quoteFilter] || open;
+    const tot = (c) => (num(c.floorArea) ? calcEstimate(c, state.settings).total : 0);
+    const list = pick.slice().sort((a, b) => String(b.wonAt || b.createdAt || '').localeCompare(String(a.wonAt || a.createdAt || '')));
+    box.innerHTML = `
+      <h1 class="q-title">見積</h1>
+      <p class="hint">現場を作らずに見積だけ作れます。決まったら「受注 → 現場にする」で現場の一覧へ移ります。</p>
+      <button type="button" class="btn go big wide" data-qnew>＋ 新しい見積を作る</button>
+      <div class="htabs">${[['open', '見積中', open.length], ['won', '受注', won.length], ['lost', '失注', lost.length]].map(([k, l, n]) => `<button type="button" data-qf="${k}" class="${k === quoteFilter ? 'on' : ''}">${l}<em>${n}</em></button>`).join('')}</div>
+      ${quoteFilter === 'open' && open.length ? `<p class="sec-label">見積中 ${open.length}件・合計 ¥${yen(open.reduce((a, c) => a + tot(c), 0))}（税込）</p>` : ''}
+      <ul class="rows site-rows">${list.map((c) => { const t = tot(c); return `<li><button type="button" class="row" data-qopen="${c.id}"><span class="dot ${c.quote === 'lost' ? 'done' : c.quote ? 'plan' : 'live'}"></span>
+        <span class="r-main"><span class="r-title">${esc(qName(c))}</span><span class="r-sub">${esc(qBuilding(c) || '建物はまだ')}</span>
+        <span class="rchips"><span class="rc ${t ? '' : 'soon'}">${t ? `¥${yen(t)}（税込）` : '金額まだ'}</span><span class="rc">${md(String(c.createdAt || '').slice(0, 10))} 作成</span>${c.wonAt ? `<span class="rc">${md(c.wonAt)} 受注</span>` : ''}</span></span>
+        <span class="chev">›</span></button></li>`; }).join('') || `<li class="empty-row">${{ open: '見積中のものはありません。「＋ 新しい見積を作る」から作れます。', won: '受注した見積はまだありません。', lost: '失注した見積はありません。' }[quoteFilter]}</li>`}</ul>`;
+  }
+  function openQuote(id) {
+    state.currentId = id; save(); fillForm(caseForm, cur()); renderAll(); go('estimate');
+  }
+  $('#quotesOut').addEventListener('click', (e) => {
+    let b;
+    if ((b = e.target.closest('[data-qf]'))) { quoteFilter = b.dataset.qf; renderQuotes(); return; }
+    if (e.target.closest('[data-qnew]')) {
+      const c = Object.assign(newCase(), { quote: 'open' }); state.cases.unshift(c);
+      openQuote(c.id); editInfo('client'); toast('新しい見積を作りました。お客さんの名前から入れてください'); return;
+    }
+    if ((b = e.target.closest('[data-qopen]'))) { const c = state.cases.find((x) => x.id === b.dataset.qopen); if (!c) return; if (c.quote) openQuote(c.id); else openCase(c.id, 'summary'); }
+  });
+  function quoteHeadHtml(c) {
+    const lost = c.quote === 'lost';
+    return `<button type="button" class="back" data-qback>‹ 見積の一覧</button>
+      <h1 class="site-name">${esc(qName(c))} <span class="chip ${lost ? 'late' : 'soon'}">${lost ? '失注' : '見積中'}</span></h1>
+      <div class="q-info">
+        <button type="button" data-qinfo="client"><span>お客さん</span><b>${esc([c.clientName && c.clientName + ' 様', c.clientTel].filter(Boolean).join('・') || '入れる ›')}</b></button>
+        <button type="button" data-qinfo="building"><span>建物</span><b>${esc(qBuilding(c) || '入れる ›')}</b></button>
+      </div>
+      <div class="q-acts">
+        ${lost ? '' : '<button type="button" class="btn go" data-qwin>受注 → 現場にする</button>'}
+        <button type="button" class="btn ghost" data-qlost>${lost ? '見積中に戻す' : '失注にする'}</button>
+        <button type="button" class="btn ghost" data-qdel>削除</button>
+      </div>`;
+  }
+  function quoteHeadClick(e) {
+    const c = cur(); if (!isQuote(c)) return false; let b;
+    if (e.target.closest('[data-qback]')) { setSection('quote'); return true; }
+    if ((b = e.target.closest('[data-qinfo]'))) { editInfo(b.dataset.qinfo); return true; }
+    if ((b = e.target.closest('[data-qwin]'))) {
+      if (!armTwice('win' + c.id, b, 'もう一度押すと現場にします')) return true;
+      delete c.quote; c.wonAt = todayIso(); if (!c.status || c.status === 'done') c.status = 'plan';
+      save(); renderAll(); openCase(c.id, 'summary'); toast(`「${caseName(c)}」を現場にしました。工期を入れてください`); return true;
+    }
+    if (e.target.closest('[data-qlost]')) { c.quote = c.quote === 'lost' ? 'open' : 'lost'; save(); renderAll(); toast(c.quote === 'lost' ? '失注にしました' : '見積中に戻しました'); return true; }
+    if ((b = e.target.closest('[data-qdel]'))) {
+      if (!armTwice('del' + c.id, b, 'もう一度押すと削除')) return true;
+      trashAdd(c); state.cases = state.cases.filter((x) => x.id !== c.id);
+      if (!state.cases.length) state.cases.push(newCase());
+      state.currentId = (sitesOnly()[0] || state.cases[0]).id; save(); fillForm(caseForm, cur()); renderAll(); setSection('quote'); toast('見積を削除しました（設定の「消した現場」から30日間戻せます）'); return true;
+    }
+    return false;
+  }
   // ---------- 見積：原価と提案単価を分けて見る・直す（履歴つき） ----------
   function renderEstPanel(c, s, e) {
     const box = $('#estPanel'); if (!box) return;

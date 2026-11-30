@@ -38,12 +38,14 @@
 
 <nav class="mainnav no-print" id="mainNav" aria-label="メニュー">
   <button data-sec="home"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg></span><span>ホーム</span></button>
+  <button data-sec="quote"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span>見積</span></button>
   <button data-sec="line"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><span>LINEの記録</span></button>
   <button data-sec="settings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span>設定</span></button>
 </nav>
 <nav class="tabs no-print" id="tabs">
   <button data-tab="home">ホーム</button>
   <button data-tab="linelog">LINEの記録</button>
+  <button data-tab="quotes">見積</button>
   <button data-tab="summary">まとめ</button>
   <button data-tab="monthly">月ごとのお金</button>
   <button data-tab="input" class="active">① 案件入力</button>
@@ -258,6 +260,7 @@
   <section id="tab-summary" class="tab no-print"><div id="summaryOut"></div></section>
   <section id="tab-monthly" class="tab no-print"><div id="monthlyOut"></div></section>
   <section id="tab-linelog" class="tab no-print"><div id="lineLogOut"></div></section>
+  <section id="tab-quotes" class="tab no-print"><div id="quotesOut"></div></section>
   <section id="tab-profit" class="tab no-print"><div id="profitOut"></div></section>
   <section id="tab-process" class="tab doc-tab"><div class="toolbar no-print"><button class="btn pdf" data-doc="工程表">PDFで保存・送る</button><button class="btn ghost print">印刷</button><span class="pdf-msg hint" role="status"></span><span class="warn">※ 建設リサイクル法の届出に添付する工程表や、施主への説明に使えます。</span></div><div class="paper" id="processOut"></div></section>
   <section id="tab-manifest" class="tab no-print">

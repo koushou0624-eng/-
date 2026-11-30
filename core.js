@@ -257,8 +257,8 @@
     })));
     if (best.score >= 3 || (best.score >= 2 && best.tok && squash(best.tok).length <= 3)) { disposer = best.name; used.add(best.tok); }
 
-    // 現場
-    const cases = (state.cases || []);
+    // 現場（見積だけのものは除く）
+    const cases = (state.cases || []).filter((c) => !c.quote);
     const scored = cases.map((c) => {
       let sc = 0;
       tokens.filter((tok) => !used.has(tok)).forEach((tok) => {
@@ -361,6 +361,7 @@
     const settings = state.settings || {};
     const out = { lease: [], manifest: [], schedule: [] };
     (state.cases || []).forEach((c) => {
+      if (c.quote) return; // 見積だけ（まだ現場でない）
       const name = caseName(c);
       // リース
       (c.leases || []).forEach((l) => {
