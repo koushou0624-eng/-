@@ -380,7 +380,7 @@
       <h2>実際の利益（実績）</h2>
       <div class="table-wrap"><table class="cost"><thead><tr><th>項目</th><th class="num">見込み</th><th class="num">実績</th></tr></thead><tbody>
         ${row('処分代', estDisp, disp.total || null, disp.total ? `マニフェスト ${disp.count}枚分` : 'マニフェスト未入力（見込みのまま計算）')}
-        ${row('人件費（人工）', estLabor, lb.total || null, lb.total ? `${nTxt(lb.mandays)}人工分（出面 ${lb.count}日）` : '人件費未入力（見込みのまま計算）')}
+        ${row('人件費（人工）', estLabor, lb.total || null, lb.total ? `${nTxt(lb.mandays)}人工分（今日まで ${lb.count}日）` : '人件費未入力（見込みのまま計算）')}
         ${row('リース（重機・ダンプ）', estMachine, ls.total || null, ls.total ? `${ls.count}台分（回送費込み）` : 'リース未入力（見込みのまま計算）')}
         ${EXPENSE_CATS.map((k) => row(`経費：${k}`, k === '消耗品' ? estSupply : null, exp.byCat[k] || null)).join('')}
         ${row('原価 合計', r.cost, actCost, `${still}は見込みのまま`)}
@@ -925,7 +925,7 @@
   function renderExpenseMonthly() {
     const ym = (iso) => String(iso || '').slice(0, 7);
     const withData = new Set();
-    state.cases.forEach((c) => { expensesOf(c).forEach((x) => withData.add(ym(x.date))); attendOf(c).forEach((x) => withData.add(ym(x.date))); manifestsOf(c).forEach((m) => m.date && num(m.qty) && withData.add(billOf(m).ym)); leasesOf(c).forEach((l) => Object.keys(leaseByMonth(l)).forEach((k) => withData.add(k))); });
+    state.cases.forEach((c) => { expensesOf(c).forEach((x) => withData.add(ym(x.date))); laborDays(c).forEach((x) => withData.add(ym(x.date))); manifestsOf(c).forEach((m) => m.date && num(m.qty) && withData.add(billOf(m).ym)); leasesOf(c).forEach((l) => Object.keys(leaseByMonth(l)).forEach((k) => withData.add(k))); });
     const sorted = [...new Set([...withData, ym(todayIso())])].filter(Boolean).sort().reverse();
     const latest = [...withData].filter(Boolean).sort().reverse()[0] || ym(todayIso());
     const mon = expMonth && sorted.includes(expMonth) ? expMonth : latest;
@@ -933,7 +933,7 @@
     const rows = state.cases.map((c) => {
       const r = { disp: manifestsOf(c).filter((m) => m.date && billOf(m).ym === mon).reduce((a, m) => a + dispOf(m), 0),
         lease: leaseShares(c).reduce((a, x) => a + (x.months[mon] || 0), 0),
-        labor: attendOf(c).filter((x) => ym(x.date) === mon).reduce((a, x) => a + attAmt(c, x), 0) };
+        labor: laborDays(c).filter((x) => ym(x.date) === mon).reduce((a, x) => a + x.amt, 0) };
       EXPENSE_CATS.forEach((k) => { r[k] = expensesOf(c).filter((x) => ym(x.date) === mon && x.cat === k).reduce((a, x) => a + num(x.amount), 0); });
       const all = r.disp + r.lease + r.labor + EXPENSE_CATS.reduce((a, k) => a + r[k], 0);
       if (!all) return '';
@@ -1193,7 +1193,7 @@
         return `<li><button type="button" class="row" data-open="${c.id}"><span class="dot ${k}"></span>
           <span class="r-main"><span class="r-title">${esc(c.clientName ? c.clientName + '様邸' : '名前未入力の現場')}</span><span class="r-sub">${esc([c.siteAddress, label].filter(Boolean).join('・'))}</span>
           ${pr && k === 'live' ? `<span class="prog"><span class="pbar"><i style="width:${pr.pct}%"></i></span><span>${pr.day}日目／${pr.total}日</span></span>` : ''}
-          <span class="rchips">${nx ? `<span class="rc ${nx.cls}">${esc(nx.title)} ${esc(nx.label)}</span>` : ''}${d.n ? `<span class="rc">処分 ${tTxt(d.t)}・¥${yen(d.cost)}</span>` : ''}</span></span>
+          <span class="rchips">${nx ? `<span class="rc ${nx.cls}">${esc(nx.title)} ${esc(nx.label)}</span>` : ''}${d.n ? `<span class="rc">処分 ${tTxt(d.t)}・¥${yen(d.cost)}</span>` : ''}${(() => { const l = laborSummary(c); return l.total ? `<span class="rc">人件費 ¥${yen(l.total)}${l.today ? `（今日${l.today.n}人）` : ''}</span>` : ''; })()}</span></span>
           <span class="chev">›</span></button></li>`;
       }).join('') : `<li class="empty-row">${{ live: '工事中の現場はありません。', plan: 'これからの現場はありません。', done: '完了した現場はまだありません。' }[homeFilter]}</li>`}</ul>
       <button type="button" class="btn ghost wide" data-act="newcase">＋ 新しい現場を作る</button>
@@ -1406,7 +1406,7 @@
       const disp = ms.reduce((a, m) => a + dispOf(m), 0), t = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
       const exp = expensesOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + num(x.amount), 0);
       const lease = leaseShares(c).reduce((a, x) => a + (x.months[ym] || 0), 0);
-      const labor = attendOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + attAmt(c, x), 0);
+      const labor = Math.round(laborDays(c).filter((x) => x.date.slice(0, 7) === ym).reduce((a, x) => a + x.amt, 0));
       return { c, disp: Math.round(disp), labor, exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total: Math.round(disp + labor + exp + lease) };
     }).filter((r) => r.total > 0 || r.n > 0);
     const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
@@ -1417,7 +1417,7 @@
     state.cases.forEach((c) => {
       manifestsOf(c).forEach((m) => m.date && set.add(m.date.slice(0, 7)));
       expensesOf(c).forEach((x) => x.date && set.add(x.date.slice(0, 7)));
-      attendOf(c).forEach((x) => x.date && set.add(x.date.slice(0, 7)));
+      laborDays(c).forEach((x) => set.add(x.date.slice(0, 7)));
       leaseShares(c).forEach((x) => Object.keys(x.months).forEach((k) => set.add(k)));
     });
     return [...set].sort();
@@ -1635,13 +1635,45 @@
   const attendOf = (c) => (Array.isArray(c.attend) ? c.attend : (c.attend = []));
   const memberMap = (c) => new Map(membersOf(c).map((m) => [m.id, m]));
   const attAmt = (c, x, mm = memberMap(c)) => Math.round(Object.entries(x.who || {}).reduce((a, [id, f]) => a + (mm.has(id) ? num(mm.get(id).rate) * num(f) : 0), 0));
+  // 出面は「変えるまで毎日くり越し」。記録は変えた日だけ持ち、日ごとの人は計算で出す。
+  //  only:true の記録はその日だけ（休工・欠勤など）。日曜は休み。全員休みで「この日から」なら、そこで止まる。完了の現場は工期の終わり（なければ今日）まで。
+  const addDayIso = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOfDate(d); };
+  function laborEnd(c) {
+    const t = todayIso();
+    return caseStatus(c)[0] === 'done' && c.endDate && c.endDate < t ? c.endDate : t;
+  }
+  function laborDays(c) {
+    const recs = attendOf(c).filter((x) => x.date).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.only ? 1 : -1)));
+    if (!recs.length) return [];
+    const mm = memberMap(c), end = laborEnd(c), byDate = new Map();
+    recs.forEach((r) => { const l = byDate.get(r.date) || []; l.push(r); byDate.set(r.date, l); });
+    const out = []; let carry = null, guard = 0;
+    for (let d = recs[0].date; d <= end && guard < 3700; d = addDayIso(d, 1), guard++) {
+      const rs = byDate.get(d) || [], from = rs.filter((r) => !r.only).pop(), only = rs.filter((r) => r.only).pop();
+      if (from) carry = from;
+      let src = only || (from ? from : null);
+      if (!src) { if (!carry || new Date(d + 'T00:00:00').getDay() === 0) continue; src = carry; }
+      const who = Object.entries(src.who || {}).filter(([id, f]) => mm.has(id) && num(f) > 0);
+      if (!who.length) continue;
+      const amt = who.reduce((a, [id, f]) => a + num(mm.get(id).rate) * num(f), 0);
+      out.push({ date: d, src: src.id, auto: src.date !== d, who: Object.fromEntries(who), amt, md: who.reduce((a, [, f]) => a + num(f), 0) });
+    }
+    return out;
+  }
+  // その日の人（記録がなければ、くり越しの人）
+  function crewOn(c, date) {
+    const recs = attendOf(c).filter((x) => x.date && x.date <= date && !x.only).sort((a, b) => (a.date < b.date ? 1 : -1));
+    return recs[0] ? { ...recs[0].who } : null;
+  }
   function laborSummary(c) {
     const mm = memberMap(c), byPerson = {}; let total = 0, mandays = 0;
-    attendOf(c).forEach((x) => Object.entries(x.who || {}).forEach(([id, f]) => {
-      if (!mm.has(id) || !num(f)) return; const a = num(mm.get(id).rate) * num(f);
+    const days = laborDays(c);
+    days.forEach((x) => Object.entries(x.who).forEach(([id, f]) => {
+      const a = num(mm.get(id).rate) * num(f);
       byPerson[id] = byPerson[id] || { days: 0, amt: 0 }; byPerson[id].days += num(f); byPerson[id].amt += a; total += a; mandays += num(f);
     }));
-    return { byPerson, total: Math.round(total), mandays, count: attendOf(c).length };
+    const t = days.find((x) => x.date === todayIso());
+    return { byPerson, total: Math.round(total), mandays, count: days.length, days, today: t ? { n: Object.keys(t.who).length, amt: Math.round(t.amt), who: t.who } : null };
   }
   const nTxt = (v) => String(Math.round(num(v) * 10) / 10);
   const fTxt = (f) => (num(f) === 0.5 ? '半日' : `${nTxt(f)}日`);
@@ -1667,25 +1699,38 @@
   }
   function renderLabor(c) {
     const box = $('#laborList'); if (!box) return;
-    const sum = laborSummary(c), mm = memberMap(c), list = attendOf(c).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    const sum = laborSummary(c), mm = memberMap(c), names = (who) => Object.entries(who || {}).filter(([id, f]) => mm.has(id) && num(f)).map(([id, f]) => `${esc(mm.get(id).name || '（名前なし）')}${num(f) === 1 ? '' : `（${fTxt(f)}）`}`).join('・');
+    const now = crewOn(c, todayIso()), nowAmt = now ? attAmt(c, { who: now }, mm) : 0, stopped = now && !Object.values(now).some((f) => num(f) > 0);
+    const done = caseStatus(c)[0] === 'done';
+    // 記録ごとに、その記録で数えた日をまとめる
+    const groups = attendOf(c).slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).map((r) => {
+      const ds = sum.days.filter((x) => x.src === r.id), amt = ds.reduce((a, x) => a + x.amt, 0);
+      const last = ds.length ? ds[ds.length - 1].date : r.date;
+      return { r, ds, amt, last };
+    });
     box.innerHTML = `
-      <section class="card"><div class="ct">この現場の人<small>${membersOf(c).length}人</small></div>${memberHtml(c, sum)}</section>
-      <div class="sumlist"><div class="total"><span>この現場の人件費 合計（${nTxt(sum.mandays)}人工）</span><b>¥${yen(sum.total)}</b></div></div>
-      <h2>出面（入った日）</h2>
-      <ul class="rows lab-rows">${list.map((x) => `<li class="lab-row">
-        <div class="lr-main"><b>${md(x.date)}</b><small>${Object.entries(x.who || {}).filter(([id, f]) => mm.has(id) && num(f)).map(([id, f]) => `${esc(mm.get(id).name || '（名前なし）')}${num(f) === 1 ? '' : `（${fTxt(f)}）`}`).join('・') || 'だれもいません'}</small></div>
-        <b class="lr-amt">¥${yen(attAmt(c, x, mm))}</b>
-        <span class="lr-btns"><button type="button" class="btn ghost small" data-attedit="${x.id}">直す</button><button type="button" class="btn ghost small" data-attdel="${x.id}">削除</button></span></li>`).join('') || '<li class="empty-row">まだ出面がありません。「＋ 出面をつける」で入った日と人を選びます。</li>'}</ul>`;
+      <section class="card lab-now ${now && !stopped && !done ? 'on' : ''}">
+        <div class="ct">今の人<small>${now && !stopped && !done ? '変えるまで毎日自動で足します（日曜は休み）' : done ? '完了した現場なので止まっています' : stopped ? '止まっています' : 'まだ出面がありません'}</small></div>
+        ${now && !stopped ? `<p class="ln-who">${names(now)}</p><p class="ln-amt">1日あたり <b>¥${yen(nowAmt)}</b>${sum.today ? `<span>今日の分も入っています</span>` : ''}</p>` : '<p class="hint">「＋ 出面をつける」で入る人を選ぶと、その日から毎日自動で人件費を足していきます。</p>'}
+        <div class="ln-total"><span>今日までの人件費（${nTxt(sum.mandays)}人工・${sum.count}日）</span><b>¥${yen(sum.total)}</b></div>
+      </section>
+      <section class="card"><div class="ct">この現場の人<small>${membersOf(c).length}人・日当を直すとすぐ計算し直します</small></div>${memberHtml(c, sum)}</section>
+      <h2>出面の記録</h2>
+      <ul class="rows lab-rows">${groups.map(({ r, ds, amt, last }) => `<li class="lab-row">
+        <div class="lr-main"><b>${r.only ? `${md(r.date)}だけ` : ds.length > 1 ? `${md(r.date)}〜${last === todayIso() ? '今日' : md(last)}` : md(r.date)}</b>
+          <small>${names(r.who) || (r.only ? '休み（この日だけ）' : 'ここから止める（全員休み）')}${!r.only && ds.length ? `・${ds.length}日` : ''}</small></div>
+        <b class="lr-amt">¥${yen(amt)}</b>
+        <span class="lr-btns"><button type="button" class="btn ghost small" data-attedit="${r.id}">直す</button><button type="button" class="btn ghost small" data-attdel="${r.id}">削除</button></span></li>`).join('') || '<li class="empty-row">まだ出面がありません。</li>'}</ul>`;
   }
   // 出面のシート（日付を選ぶと、その日の出面があれば直す）
   let att = null;
   const isoOfDate = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   function loadAtt(date) {
-    const c = cur(), ex = attendOf(c).find((x) => x.date === date);
-    if (ex) { att = { id: ex.id, date, who: { ...ex.who } }; return; }
-    const last = attendOf(c).slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const who = {}; membersOf(c).forEach((m) => { who[m.id] = last ? num((last.who || {})[m.id]) : 1; });
-    att = { id: null, date, who };
+    const c = cur(), ex = attendOf(c).filter((x) => x.date === date).sort((a, b) => (a.only ? -1 : 1))[0];
+    if (ex) { att = { id: ex.id, date, who: { ...ex.who }, only: !!ex.only }; return; }
+    const carry = crewOn(c, date), who = {};
+    membersOf(c).forEach((m) => { who[m.id] = carry ? num(carry[m.id]) : 1; });
+    att = { id: null, date, who, only: false };
   }
   function openLab(date) {
     loadAtt(date || todayIso());
@@ -1698,7 +1743,10 @@
       <div class="field"><div class="flabel"><i>1</i>いつ？${att.id ? '<small>（この日の出面を直します）</small>' : ''}</div><div class="choice">
         <button type="button" class="cbtn ${att.date === todayIso() ? 'on' : ''}" data-lday="0">今日</button><button type="button" class="cbtn ${att.date === y ? 'on' : ''}" data-lday="-1">昨日</button>
         <label class="cbtn date ${other ? 'on' : ''}">${other ? md(att.date) : '日付を選ぶ'}<input type="date" id="labDate" value="${esc(att.date)}"></label></div></div>
-      <div class="field"><div class="flabel"><i>2</i>だれが入った？<small>押すたびに 1日 → 半日 → 休み</small></div>
+      <div class="field"><div class="flabel"><i>2</i>いつまで？</div><div class="choice">
+        <button type="button" class="cbtn ${att.only ? '' : 'on'}" data-aonly="0">この日から毎日<small>変えるまで自動で足す</small></button>
+        <button type="button" class="cbtn ${att.only ? 'on' : ''}" data-aonly="1">この日だけ<small>休み・欠勤・応援など</small></button></div></div>
+      <div class="field"><div class="flabel"><i>3</i>だれが入る？<small>押すたびに 1日 → 半日 → 休み</small></div>
         ${membersOf(c).length ? `<div class="att-grid">${membersOf(c).map((m) => { const f = num(att.who[m.id]); return `<button type="button" class="att ${f === 1 ? 'on' : f ? 'half' : ''}" data-aw="${m.id}"><b>${esc(m.name || '（名前なし）')}</b><small>${f ? fTxt(f) : '休み'}・¥${yen(m.rate)}</small></button>`; }).join('')}</div>
           <div class="att-quick"><button type="button" class="link" data-aall="1">全員 1日</button><button type="button" class="link" data-aall="0">全員 休み</button></div>` : '<p class="hint">まだこの現場の人がいません。下で名前と日当を入れて足してください。</p>'}
         <div class="mem-add"><input id="labNewName" placeholder="人を足す（名前）" aria-label="足す人の名前"><label class="mem-rate"><span>日当</span><input id="labNewRate" type="number" inputmode="numeric" min="0" placeholder="${esc(state.settings.cLabor)}" aria-label="足す人の日当"><span>円</span></label><button type="button" class="btn ghost" data-anew>＋</button></div>
@@ -1713,30 +1761,32 @@
     if (e.target.id === 'labSheet' || e.target.closest('[data-close]')) { closeLab(); return; }
     const c = cur(); let b;
     if ((b = e.target.closest('[data-aw]'))) { const id = b.dataset.aw, f = num(att.who[id]); att.who[id] = f === 1 ? 0.5 : f === 0.5 ? 0 : 1; }
+    else if ((b = e.target.closest('[data-aonly]'))) att.only = b.dataset.aonly === '1';
     else if ((b = e.target.closest('[data-aall]'))) membersOf(c).forEach((m) => { att.who[m.id] = num(b.dataset.aall); });
-    else if ((b = e.target.closest('[data-lday]'))) { const x = today(); x.setDate(x.getDate() + Number(b.dataset.lday)); const w = att; loadAtt(isoOfDate(x)); if (!att.id && !w.id) att.who = w.who; }
+    else if ((b = e.target.closest('[data-lday]'))) { const x = today(); x.setDate(x.getDate() + Number(b.dataset.lday)); const w = att; loadAtt(isoOfDate(x)); if (!att.id && !w.id) { att.who = w.who; att.only = w.only; } }
     else if (e.target.closest('[data-anew]')) {
       const n = $('#labNewName').value.trim(); if (!n) { $('#labNewName').focus(); return; }
       const m = addMember(c, n, $('#labNewRate').value); att.who[m.id] = 1; save(); renderLabor(c);
     } else return;
     renderLabSheet();
   });
-  $('#labSheet').addEventListener('change', (e) => { if (e.target.id === 'labDate' && e.target.value) { const w = att; loadAtt(e.target.value); if (!att.id && !w.id) att.who = w.who; renderLabSheet(); } });
+  $('#labSheet').addEventListener('change', (e) => { if (e.target.id === 'labDate' && e.target.value) { const w = att; loadAtt(e.target.value); if (!att.id && !w.id) { att.who = w.who; att.only = w.only; } renderLabSheet(); } });
   $('#labSubmit').addEventListener('click', () => {
     const c = cur(), who = {}; Object.entries(att.who).forEach(([id, f]) => { if (num(f) > 0) who[id] = num(f); });
-    const ex = att.id ? attendOf(c).find((x) => x.id === att.id) : attendOf(c).find((x) => x.date === att.date);
-    if (!Object.keys(who).length) {
-      if (ex) { c.attend = attendOf(c).filter((x) => x !== ex); save(); renderAll(); closeLab(); toast(`${md(att.date)}の出面を消しました`); } else toast('入った人を選んでください');
-      return;
-    }
-    if (ex) { ex.who = who; ex.date = att.date; } else attendOf(c).push({ id: uid(), date: att.date, who });
-    save(); renderAll(); closeLab(); toast(`${md(att.date)}の出面を${ex ? '直しました' : '記録しました'}：${Object.keys(who).length}人 ¥${yen(attAmt(c, { who }))}`);
+    const n = Object.keys(who).length;
+    if (!n && !attendOf(c).some((x) => x.date <= att.date && !x.only)) { toast('入る人を選んでください'); return; }
+    const ex = att.id ? attendOf(c).find((x) => x.id === att.id) : attendOf(c).find((x) => x.date === att.date && !!x.only === att.only);
+    if (ex) Object.assign(ex, { who, date: att.date, only: att.only }); else attendOf(c).push({ id: uid(), date: att.date, who, only: att.only });
+    save(); renderAll(); closeLab();
+    const amt = attAmt(c, { who });
+    toast(!n ? (att.only ? `${md(att.date)}は休みにしました` : `${md(att.date)}から人件費を止めました`)
+      : att.only ? `${md(att.date)}だけ ${n}人 ¥${yen(amt)}` : `${md(att.date)}から毎日 ${n}人 ¥${yen(amt)}/日 で足していきます`);
   });
   $('#labOpen').addEventListener('click', () => openLab());
   const labDelArmed = {};
   $('#laborList').addEventListener('click', (e) => {
     const c = cur(); let b;
-    if ((b = e.target.closest('[data-attedit]'))) { const x = attendOf(c).find((y) => y.id === b.dataset.attedit); if (x) openLab(x.date); return; }
+    if ((b = e.target.closest('[data-attedit]'))) { const x = attendOf(c).find((y) => y.id === b.dataset.attedit); if (x) { openLab(x.date); att = { id: x.id, date: x.date, who: { ...x.who }, only: !!x.only }; renderLabSheet(); } return; }
     if ((b = e.target.closest('[data-padd]'))) { const n = $('#memName').value.trim(); if (!n) { $('#memName').focus(); return; } addMember(c, n, $('#memRate').value); save(); renderAll(); toast(`${n}さんを足しました`); return; }
     if ((b = e.target.closest('[data-pcopy]'))) { addMember(c, b.dataset.pcopy, b.dataset.rate); save(); renderAll(); toast(`${b.dataset.pcopy}さんを足しました`); return; }
     const del = (key, id, fn) => {

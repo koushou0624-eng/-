@@ -911,3 +911,13 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .mem-list .mem-rate > span:first-child { display: none; }
 .mem-list .small-x { grid-column: 3; }
 .mem-list .mem-sum { grid-column: 1 / -1; }
+
+.lab-now { border-left: 5px solid var(--line); }
+.lab-now.on { border-left-color: var(--ok); }
+.ln-who { font-size: 17px; font-weight: 700; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.ln-amt { margin: 0 0 10px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.ln-amt b { color: var(--ink); font-size: 18px; }
+.ln-amt span { font-size: 12px; }
+.ln-total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ln-total span { font-size: 13px; color: var(--muted); }
+.ln-total b { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
