@@ -53,6 +53,7 @@
   <button data-tab="process">📅 工程表</button>
   <button data-tab="manifest">🚛 マニフェスト</button>
   <button data-tab="expense">⛽ 経費</button>
+  <button data-tab="labor">👷 人件費</button>
   <button data-tab="lease">🚜 リース</button>
   <button data-tab="recycle">④ リサイクル法 届出下書き</button>
   <button data-tab="greeting">⑤ 近隣挨拶文</button>
@@ -127,6 +128,14 @@
       <div class="field"><div class="flabel"><i>4</i>メモ（なくてもOK）</div><input id="expMemo" placeholder="例 養生シート5枚、首都高 往復"></div>
       <button class="btn go big" type="submit" id="expSubmit">記録する</button>
     </form>
+  </div>
+</div>
+<!-- 人件費をつける -->
+<div id="labSheet" class="sheet-back" hidden>
+  <div class="sheet" role="dialog" aria-label="出面をつける">
+    <div class="sheet-head"><div class="sheet-title">出面をつける</div><button type="button" class="x" data-close aria-label="閉じる"></button></div>
+    <div id="labBody"></div>
+    <div class="sheet-foot"><div id="labCalc" class="lab-calc"></div><button type="button" class="btn go big" id="labSubmit">記録する</button></div>
   </div>
 </div>
 <!-- ゴミの種類と単価 -->
@@ -281,6 +290,12 @@
     <button type="button" class="btn go big" id="expOpen">＋ 経費をつける</button>
     <div id="expenseList"></div>
     <div id="expenseMonthly"></div>
+  </section>
+  <section id="tab-labor" class="tab no-print">
+    <h2>この現場の人件費</h2>
+    <p class="hint">この現場に入る人の名前と日当を入れておき、入った日ごとに「出面」をつけます。名前と日当はいつでも直せます。</p>
+    <button type="button" class="btn go big" id="labOpen">＋ 出面をつける（入った日）</button>
+    <div id="laborList"></div>
   </section>
   <section id="tab-lease" class="tab no-print">
     <div id="leaseAlerts"></div>

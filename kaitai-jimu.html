@@ -872,6 +872,49 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .qe-sum > div, .est-sum > div { padding: 6px 8px; }
 .qe-sum { grid-template-columns: 1fr 1fr .7fr; }
 
+/* ===== 人件費 ===== */
+.acts4 { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.acts4 > * { padding: 10px 2px; font-size: 12px; }
+.seg5 { grid-template-columns: repeat(5, 1fr); }
+.seg5 button { font-size: 13px; padding: 0 2px; }
+.lab-rows { list-style: none; margin: 12px 0 0; padding: 0; }
+.lab-row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.lr-main { display: grid; gap: 2px; min-width: 0; font-size: 15px; }
+.lr-main small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.lr-amt { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lab-calc { font-size: 14px; color: var(--muted); text-align: center; margin-bottom: 8px; }
+.lab-calc b { color: var(--ink); font-size: 20px; margin-left: 8px; }
+.mem-list { list-style: none; margin: 4px 0 12px; padding: 0; }
+.mem-list li { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.mem-list li:first-child { border-top: 0; }
+.mem-list li.empty-row { display: block; color: var(--muted); font-size: 14px; }
+.mem-name { margin: 0; font-weight: 700; min-height: 44px; }
+.mem-list .mem-rate { grid-column: 1; }
+.mem-sum { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.mem-list .small-x { grid-row: 1; grid-column: 2; }
+.mem-rate { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--muted); font-weight: 700; }
+.mem-rate input { margin: 0; flex: 1; min-width: 0; text-align: right; font-weight: 700; min-height: 44px; }
+.mem-add { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 4px; }
+.mem-add input { margin: 0; min-height: 44px; }
+.cbtn small { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+.att-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.att { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; min-height: 60px; }
+.att b { font-size: 16px; overflow-wrap: anywhere; }
+.att small { font-size: 12px; color: var(--muted); }
+.att.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.att.on small { color: inherit; opacity: .85; }
+.att.half { border-color: var(--brand); background: var(--brand-soft); }
+.att-quick { display: flex; gap: 16px; justify-content: flex-end; margin: 8px 0 0; }
+.lr-btns { display: flex; gap: 6px; grid-column: 1 / -1; justify-content: flex-end; }
+.lab-row { grid-template-columns: 1fr auto; }
+#labSheet .cbtn.date { position: relative; overflow: hidden; }
+#labSheet .cbtn.date input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
+.mem-list li { grid-template-columns: 1fr 128px auto; }
+.mem-list .mem-rate { grid-column: 2; grid-row: 1; }
+.mem-list .mem-rate > span:first-child { display: none; }
+.mem-list .small-x { grid-column: 3; }
+.mem-list .mem-sum { grid-column: 1 / -1; }
+
 .case-switch select{color:#1d232b;background:#fff}
 .paper th{color:#000}
 .disclaimer{background:var(--soft);color:var(--muted);font-size:13px;padding:8px 12px;border-radius:6px;margin:0 0 12px}
@@ -904,6 +947,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   <button data-tab="process">📅 工程表</button>
   <button data-tab="manifest">🚛 マニフェスト</button>
   <button data-tab="expense">⛽ 経費</button>
+  <button data-tab="labor">👷 人件費</button>
   <button data-tab="lease">🚜 リース</button>
   <button data-tab="recycle">④ リサイクル法 届出下書き</button>
   <button data-tab="greeting">⑤ 近隣挨拶文</button>
@@ -978,6 +1022,14 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       <div class="field"><div class="flabel"><i>4</i>メモ（なくてもOK）</div><input id="expMemo" placeholder="例 養生シート5枚、首都高 往復"></div>
       <button class="btn go big" type="submit" id="expSubmit">記録する</button>
     </form>
+  </div>
+</div>
+<!-- 人件費をつける -->
+<div id="labSheet" class="sheet-back" hidden>
+  <div class="sheet" role="dialog" aria-label="出面をつける">
+    <div class="sheet-head"><div class="sheet-title">出面をつける</div><button type="button" class="x" data-close aria-label="閉じる"></button></div>
+    <div id="labBody"></div>
+    <div class="sheet-foot"><div id="labCalc" class="lab-calc"></div><button type="button" class="btn go big" id="labSubmit">記録する</button></div>
   </div>
 </div>
 <!-- ゴミの種類と単価 -->
@@ -1133,6 +1185,12 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     <button type="button" class="btn go big" id="expOpen">＋ 経費をつける</button>
     <div id="expenseList"></div>
     <div id="expenseMonthly"></div>
+  </section>
+  <section id="tab-labor" class="tab no-print">
+    <h2>この現場の人件費</h2>
+    <p class="hint">この現場に入る人の名前と日当を入れておき、入った日ごとに「出面」をつけます。名前と日当はいつでも直せます。</p>
+    <button type="button" class="btn go big" id="labOpen">＋ 出面をつける（入った日）</button>
+    <div id="laborList"></div>
   </section>
   <section id="tab-lease" class="tab no-print">
     <div id="leaseAlerts"></div>
@@ -1815,6 +1873,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   // マニフェストの廃棄物の種類（sp: 特別管理産業廃棄物 → B2・D票の期限が60日）
   const { WASTE_TYPES, WT } = KJCore;
   const EXPENSE_CATS = ['消耗品', '高速代', '燃料費', 'その他'];
+  // 人件費の種類と、日当の初期値に使う設定の項目
+  const LABOR_KINDS = { hand: ['作業員・手元', 'cLabor'], op: ['オペレーター', 'cOperator'], gas: ['ガス工', 'cGas'], other: ['その他', 'cLabor'] };
   // 延床1㎡あたりの廃棄物量の目安（トン）
   // c:コンクリート塊 w:木材 a:アスファルト m:混合廃棄物 fe:鉄スクラップ
   const WASTE_FACTOR = {
@@ -1931,7 +1991,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       structure: 'wood', floors: 2, floorArea: '', use: '専用住宅', builtYear: '',
       noHeavy: false, narrowRoad: false, debrisM3: 0, blockM: 0, concreteM2: 0, trees: 0,
       asbestos: 'none', asbestosM2: 0, startDate: '', endDate: '',
-      wConcrete: 0, wWood: 0, wAsphalt: 0, wMixed: 0, workDays: '', notes: '', manifests: [], expenses: [], leases: [],
+      wConcrete: 0, wWood: 0, wAsphalt: 0, wMixed: 0, workDays: '', notes: '', manifests: [], expenses: [], members: [], attend: [], leases: [],
     };
   }
 
@@ -2183,23 +2243,26 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 
   // 実績（マニフェストの処分代・経費）で見た利益
   function actualHtml(c, r) {
-    const disp = dispSummary(c), exp = expenseSummary(c), ls = leaseSummary(c);
-    if (!disp.total && !exp.total && !ls.total) {
-      return '<h2>実際の利益（実績）</h2><p class="hint">「処分」に数量、「お金 › 経費」に消耗品・高速代・燃料費、「お金 › リース」に借りた機械を入れると、見込みと実際の利益を比べられます。</p>';
+    const disp = dispSummary(c), exp = expenseSummary(c), ls = leaseSummary(c), lb = laborSummary(c);
+    if (!disp.total && !exp.total && !ls.total && !lb.total) {
+      return '<h2>実際の利益（実績）</h2><p class="hint">「処分」に数量、「お金 › 経費」に消耗品・高速代・燃料費、「お金 › 人件費」に出面、「お金 › リース」に借りた機械を入れると、見込みと実際の利益を比べられます。</p>';
     }
     const estMachine = r.rows.filter((x) => x.name.startsWith('重機') || x.name.startsWith('ダンプ運搬')).reduce((a, x) => a + x.amount, 0);
     const estDisp = r.rows.filter((x) => x.name.startsWith('処分費')).reduce((a, x) => a + x.amount, 0);
     const estSupply = r.rows.filter((x) => x.name.startsWith('養生シート')).reduce((a, x) => a + x.amount, 0);
-    const actCost = Math.round(r.cost - (disp.total ? estDisp : 0) + disp.total - (exp.total ? estSupply : 0) + exp.total - (ls.total ? estMachine : 0) + ls.total);
+    const estLabor = r.rows.filter((x) => /^(作業員|手元作業員|オペレーター|ガス工)/.test(x.name)).reduce((a, x) => a + x.amount, 0);
+    const actCost = Math.round(r.cost - (disp.total ? estDisp : 0) + disp.total - (exp.total ? estSupply : 0) + exp.total - (ls.total ? estMachine : 0) + ls.total - (lb.total ? estLabor : 0) + lb.total);
+    const still = [lb.total ? '' : '人工', ls.total ? '' : '重機・ダンプ', 'ガードマン'].filter(Boolean).join('・');
     const profit = r.sales - actCost, margin = r.sales > 0 ? profit / r.sales * 100 : 0;
     const row = (name, est, act, note = '') => `<tr><td>${name}${note ? `<div class="sub">${note}</div>` : ''}</td><td class="num">${est == null ? '—' : '¥' + yen(est)}</td><td class="num">${act == null ? '—' : '¥' + yen(act)}</td></tr>`;
     return `
       <h2>実際の利益（実績）</h2>
       <div class="table-wrap"><table class="cost"><thead><tr><th>項目</th><th class="num">見込み</th><th class="num">実績</th></tr></thead><tbody>
         ${row('処分代', estDisp, disp.total || null, disp.total ? `マニフェスト ${disp.count}枚分` : 'マニフェスト未入力（見込みのまま計算）')}
+        ${row('人件費（人工）', estLabor, lb.total || null, lb.total ? `${nTxt(lb.mandays)}人工分（出面 ${lb.count}日）` : '人件費未入力（見込みのまま計算）')}
         ${row('リース（重機・ダンプ）', estMachine, ls.total || null, ls.total ? `${ls.count}台分（回送費込み）` : 'リース未入力（見込みのまま計算）')}
         ${EXPENSE_CATS.map((k) => row(`経費：${k}`, k === '消耗品' ? estSupply : null, exp.byCat[k] || null)).join('')}
-        ${row('原価 合計', r.cost, actCost, ls.total ? '人工・ガードマンは見込みのまま' : '人工・重機・ダンプ・ガードマンは見込みのまま')}
+        ${row('原価 合計', r.cost, actCost, `${still}は見込みのまま`)}
         <tr><th>粗利（利益）</th><td class="num">¥${yen(r.profit)}（${r.margin.toFixed(1)}%）</td><td class="num"><b class="${profit < 0 ? 'neg' : ''}">¥${yen(profit)}（${margin.toFixed(1)}%）</b></td></tr>
       </tbody></table></div>
       <p class="hint">${ls.total ? 'リースを入れた場合、見込みの重機・ダンプ代（燃料込み）をリース代に置き換えて計算します。' : '燃料費・高速代は見込みでは重機・ダンプの費用に含めているため、実績の利益は少し低めに出ます。'}</p>`;
@@ -2741,27 +2804,28 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function renderExpenseMonthly() {
     const ym = (iso) => String(iso || '').slice(0, 7);
     const withData = new Set();
-    state.cases.forEach((c) => { expensesOf(c).forEach((x) => withData.add(ym(x.date))); manifestsOf(c).forEach((m) => m.date && num(m.qty) && withData.add(billOf(m).ym)); leasesOf(c).forEach((l) => Object.keys(leaseByMonth(l)).forEach((k) => withData.add(k))); });
+    state.cases.forEach((c) => { expensesOf(c).forEach((x) => withData.add(ym(x.date))); attendOf(c).forEach((x) => withData.add(ym(x.date))); manifestsOf(c).forEach((m) => m.date && num(m.qty) && withData.add(billOf(m).ym)); leasesOf(c).forEach((l) => Object.keys(leaseByMonth(l)).forEach((k) => withData.add(k))); });
     const sorted = [...new Set([...withData, ym(todayIso())])].filter(Boolean).sort().reverse();
     const latest = [...withData].filter(Boolean).sort().reverse()[0] || ym(todayIso());
     const mon = expMonth && sorted.includes(expMonth) ? expMonth : latest;
-    const tot = { disp: 0, lease: 0 }; EXPENSE_CATS.forEach((k) => { tot[k] = 0; });
+    const tot = { disp: 0, lease: 0, labor: 0 }; EXPENSE_CATS.forEach((k) => { tot[k] = 0; });
     const rows = state.cases.map((c) => {
       const r = { disp: manifestsOf(c).filter((m) => m.date && billOf(m).ym === mon).reduce((a, m) => a + dispOf(m), 0),
-        lease: leaseShares(c).reduce((a, x) => a + (x.months[mon] || 0), 0) };
+        lease: leaseShares(c).reduce((a, x) => a + (x.months[mon] || 0), 0),
+        labor: attendOf(c).filter((x) => ym(x.date) === mon).reduce((a, x) => a + attAmt(c, x), 0) };
       EXPENSE_CATS.forEach((k) => { r[k] = expensesOf(c).filter((x) => ym(x.date) === mon && x.cat === k).reduce((a, x) => a + num(x.amount), 0); });
-      const all = r.disp + r.lease + EXPENSE_CATS.reduce((a, k) => a + r[k], 0);
+      const all = r.disp + r.lease + r.labor + EXPENSE_CATS.reduce((a, k) => a + r[k], 0);
       if (!all) return '';
-      tot.disp += r.disp; tot.lease += r.lease; EXPENSE_CATS.forEach((k) => { tot[k] += r[k]; });
-      return `<tr><td>${esc(caseName(c))}</td><td class="num">¥${yen(r.disp)}</td><td class="num">¥${yen(r.lease)}</td>${EXPENSE_CATS.map((k) => `<td class="num">¥${yen(r[k])}</td>`).join('')}<td class="num"><b>¥${yen(all)}</b></td></tr>`;
+      tot.disp += r.disp; tot.lease += r.lease; tot.labor += r.labor; EXPENSE_CATS.forEach((k) => { tot[k] += r[k]; });
+      return `<tr><td>${esc(caseName(c))}</td><td class="num">¥${yen(r.disp)}</td><td class="num">¥${yen(r.lease)}</td><td class="num">¥${yen(r.labor)}</td>${EXPENSE_CATS.map((k) => `<td class="num">¥${yen(r[k])}</td>`).join('')}<td class="num"><b>¥${yen(all)}</b></td></tr>`;
     }).join('');
-    const grand = tot.disp + tot.lease + EXPENSE_CATS.reduce((a, k) => a + tot[k], 0);
+    const grand = tot.disp + tot.lease + tot.labor + EXPENSE_CATS.reduce((a, k) => a + tot[k], 0);
     $('#expenseMonthly').innerHTML = `
       <h2>月ごとのまとめ（全案件）</h2>
       <label class="inline" for="expMonth">月 <select id="expMonth">${sorted.map((m) => `<option value="${m}" ${m === mon ? 'selected' : ''}>${m.replace('-', '年')}月</option>`).join('')}</select></label>
-      <div class="table-wrap"><table class="cost wide"><thead><tr><th>現場</th><th class="num">処分代</th><th class="num">リース</th>${EXPENSE_CATS.map((k) => `<th class="num">${k}</th>`).join('')}<th class="num">合計</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="${EXPENSE_CATS.length + 4}" class="empty">この月の処分代・リース・経費はありません</td></tr>`}</tbody>
-        <tfoot><tr><th>合計</th><td class="num">¥${yen(tot.disp)}</td><td class="num">¥${yen(tot.lease)}</td>${EXPENSE_CATS.map((k) => `<td class="num">¥${yen(tot[k])}</td>`).join('')}<td class="num"><b>¥${yen(grand)}</b></td></tr></tfoot></table></div>
+      <div class="table-wrap"><table class="cost wide"><thead><tr><th>現場</th><th class="num">処分代</th><th class="num">リース</th><th class="num">人件費</th>${EXPENSE_CATS.map((k) => `<th class="num">${k}</th>`).join('')}<th class="num">合計</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="${EXPENSE_CATS.length + 5}" class="empty">この月の処分代・リース・人件費・経費はありません</td></tr>`}</tbody>
+        <tfoot><tr><th>合計</th><td class="num">¥${yen(tot.disp)}</td><td class="num">¥${yen(tot.lease)}</td><td class="num">¥${yen(tot.labor)}</td>${EXPENSE_CATS.map((k) => `<td class="num">¥${yen(tot[k])}</td>`).join('')}<td class="num"><b>¥${yen(grand)}</b></td></tr></tfoot></table></div>
       <p class="hint">処分代は処分場の締めごとの請求の月、リース代は締めごとの請求の月（回送費は借りた月）で数えています。借りている途中の機械は今日までの金額です。</p>`;
   }
 
@@ -2872,7 +2936,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     KJCore.setCustomTypes(state.settings.customTypes);
     const te = $('#typeEditor'); const ae = document.activeElement; if (te && !te.dataset.keep && !(te.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox')) renderTypeEditor();
     const c = cur(), s = state.settings;
-    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
+    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
   }
 
   // ---------- イベント ----------
@@ -2898,7 +2962,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   const GROUPS = {
     summary: { label: 'まとめ', tabs: ['summary'] },
     waste: { label: '処分', tabs: ['manifest'] },
-    money: { label: 'お金', tabs: ['profit', 'expense', 'lease'] },
+    money: { label: 'お金', tabs: ['profit', 'expense', 'labor', 'lease'] },
     docs: { label: '書類', tabs: ['estimate', 'process', 'recycle', 'greeting', 'certificate'] },
     info: { label: '情報', tabs: ['input', 'schedule'], hidden: true },
   };
@@ -2908,7 +2972,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     line: ['linelog'],
     settings: ['settings'],
   };
-  const TAB_LABELS = { monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
+  const TAB_LABELS = { labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
   const secOf = (tab) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(tab)) || 'home';
   const groupOf = (tab) => Object.keys(GROUPS).find((g) => GROUPS[g].tabs.includes(tab));
   let curSec = 'home';
@@ -3221,16 +3285,18 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       const disp = ms.reduce((a, m) => a + dispOf(m), 0), t = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
       const exp = expensesOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + num(x.amount), 0);
       const lease = leaseShares(c).reduce((a, x) => a + (x.months[ym] || 0), 0);
-      return { c, disp: Math.round(disp), exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total: Math.round(disp + exp + lease) };
+      const labor = attendOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + attAmt(c, x), 0);
+      return { c, disp: Math.round(disp), labor, exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total: Math.round(disp + labor + exp + lease) };
     }).filter((r) => r.total > 0 || r.n > 0);
     const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
-    return { rows, disp: sum('disp'), exp: sum('exp'), lease: sum('lease'), total: sum('total'), t: sum('t') };
+    return { rows, disp: sum('disp'), labor: sum('labor'), exp: sum('exp'), lease: sum('lease'), total: sum('total'), t: sum('t') };
   }
   function monthsWithData() {
     const set = new Set([todayIso().slice(0, 7)]);
     state.cases.forEach((c) => {
       manifestsOf(c).forEach((m) => m.date && set.add(m.date.slice(0, 7)));
       expensesOf(c).forEach((x) => x.date && set.add(x.date.slice(0, 7)));
+      attendOf(c).forEach((x) => x.date && set.add(x.date.slice(0, 7)));
       leaseShares(c).forEach((x) => Object.keys(x.months).forEach((k) => set.add(k)));
     });
     return [...set].sort();
@@ -3240,7 +3306,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const months = monthsWithData(); if (!monthlyYm || !months.includes(monthlyYm)) monthlyYm = months[months.length - 1];
     const i = months.indexOf(monthlyYm), d = monthData(monthlyYm);
     const [y, mo] = monthlyYm.split('-').map(Number);
-    const KEYS = [['disp', '処分代'], ['exp', '経費'], ['lease', 'リース'], ['total', '合計']];
+    const KEYS = [['disp', '処分代'], ['labor', '人件費'], ['exp', '経費'], ['lease', 'リース'], ['total', '合計']];
     const rows = d.rows.slice().sort((a, b) => b[monthlyKey] - a[monthlyKey] || b.total - a.total);
     const max = Math.max(1, ...rows.map((r) => r[monthlyKey]));
     box.innerHTML = `
@@ -3252,17 +3318,17 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       </div>
       <section class="mon-sum">
         <div class="ms-total"><span>全部の現場の合計</span><b>¥${yen(d.total)}</b></div>
-        <div class="ms-grid"><div><span>処分代</span><b>¥${yen(d.disp)}</b><small>${tTxt(d.t)}</small></div><div><span>経費</span><b>¥${yen(d.exp)}</b></div><div><span>リース</span><b>¥${yen(d.lease)}</b></div></div>
+        <div class="ms-grid"><div><span>処分代</span><b>¥${yen(d.disp)}</b><small>${tTxt(d.t)}</small></div><div><span>人件費</span><b>¥${yen(d.labor)}</b></div><div><span>経費</span><b>¥${yen(d.exp)}</b></div><div><span>リース</span><b>¥${yen(d.lease)}</b></div></div>
       </section>
-      <div class="seg4 mon-seg">${KEYS.map(([k, l]) => `<button type="button" data-mkey="${k}" class="${k === monthlyKey ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg4 seg5 mon-seg">${KEYS.map(([k, l]) => `<button type="button" data-mkey="${k}" class="${k === monthlyKey ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="sec-label">${KEYS.find((x) => x[0] === monthlyKey)[1]}が多い順</p>
       ${rows.length ? `<ul class="rows mon-rows">${rows.map((r) => `<li><button type="button" class="mrow" data-mopen="${r.c.id}">
         <span class="mr-top"><span class="mr-name">${esc(caseName(r.c))}<small>${esc(r.c.siteAddress || '')}</small></span><b>¥${yen(r[monthlyKey])}</b><span class="chev">›</span></span>
         <span class="pbar"><i style="width:${Math.round(r[monthlyKey] / max * 100)}%"></i></span>
-        <span class="mon-break"><span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span>${monthlyKey !== 'total' ? `<span class="mr-total">合計 ¥${yen(r.total)}</span>` : ''}</span>
+        <span class="mon-break"><span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'labor' ? 'on' : ''}">人件費 ¥${yen(r.labor)}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span>${monthlyKey !== 'total' ? `<span class="mr-total">合計 ¥${yen(r.total)}</span>` : ''}</span>
       </button></li>`).join('')}</ul>`
         : '<p class="empty-row card">この月の記録はまだありません。</p>'}
-      <p class="hint">処分代は捨てた日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
+      <p class="hint">処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
   }
   $('#monthlyOut').addEventListener('click', (e) => {
     let b;
@@ -3318,8 +3384,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function renderSummary(c) {
     const box = $('#summaryOut'); if (!box) return;
     const [k] = caseStatus(c), pr = period(c), td = todos(c), done = td.filter((x) => x.done).length;
-    const est = calcEstimate(c, state.settings).net, disp = dispSummary(c).total, ex = expenseSummary(c).total, ls = leaseSummary(c).total;
-    const spent = Math.round(disp + ex + ls), remain = est - spent, pct = est ? Math.min(100, Math.round(spent / est * 100)) : 0;
+    const est = calcEstimate(c, state.settings).net, disp = dispSummary(c).total, ex = expenseSummary(c).total, ls = leaseSummary(c).total, lb = laborSummary(c).total;
+    const spent = Math.round(disp + ex + ls + lb), remain = est - spent, pct = est ? Math.min(100, Math.round(spent / est * 100)) : 0;
     const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m)), last = ms.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const tt = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
     const map = c.siteAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.siteAddress)}` : '';
@@ -3334,6 +3400,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       <div class="acts4">
         <button type="button" class="go" data-act="rec"><b>＋</b>捨てた記録</button>
         <button type="button" data-act="exp"><b>¥</b>経費</button>
+        <button type="button" data-act="lab"><b>人</b>人件費</button>
         <button type="button" data-act="est"><b>見</b>見積書</button>
         ${map ? `<a href="${map}" target="_blank" rel="noopener"><b>地</b>地図</a>` : '<button type="button" data-info="building"><b>地</b>地図</button>'}
       </div>
@@ -3349,7 +3416,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       <section class="card tap" data-go="profit">
         <div class="ct">お金<small>今日まで ›</small></div>
         <div class="m3"><div><span>見積（税抜）</span><b>¥${yen(est)}</b></div><div><span>かかった</span><b>¥${yen(spent)}</b></div><div><span>残り（見込み）</span><b class="${remain < 0 ? 'neg' : 'pos'}">${remain < 0 ? '−' : ''}¥${yen(Math.abs(remain))}</b></div></div>
-        ${est ? `<div class="pbar"><i class="${pct >= 90 ? 'bad' : pct >= 70 ? 'mid' : ''}" style="width:${pct}%"></i></div><p class="lab">見積の${pct}%を使っています（処分代 ¥${yen(disp)}・経費 ¥${yen(ex)}・リース ¥${yen(ls)}）</p>` : '<p class="lab">延床面積を入れると見積が出ます</p>'}
+        ${est ? `<div class="pbar"><i class="${pct >= 90 ? 'bad' : pct >= 70 ? 'mid' : ''}" style="width:${pct}%"></i></div><p class="lab">見積の${pct}%を使っています（処分代 ¥${yen(disp)}・人件費 ¥${yen(lb)}・経費 ¥${yen(ex)}・リース ¥${yen(ls)}）</p>` : '<p class="lab">延床面積を入れると見積が出ます</p>'}
       </section>
       ${leaseCardHtml(c)}
       <section class="card tap" data-go="manifest">
@@ -3388,6 +3455,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       const a = b.dataset.act;
       if (a === 'rec') openRec(c.id);
       if (a === 'exp') openExp();
+      if (a === 'lab') openLab();
       if (a === 'est') { go('estimate'); if (!num(c.floorArea)) openQE(); }
       if (a === 'del') $('#deleteCase').click();
       if (a === 'lease') { go('lease'); setTimeout(() => { $('#leasePreset')?.scrollIntoView({ block: 'center' }); $('#leasePreset')?.focus(); }, 80); }
@@ -3440,6 +3508,133 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   $('#expDate').addEventListener('change', expDaySync);
   $('#expOpen').addEventListener('click', openExp);
 
+
+  // ---------- 人件費（現場ごとの人・1人ずつの日当・出面） ----------
+  const membersOf = (c) => (Array.isArray(c.members) ? c.members : (c.members = []));
+  const attendOf = (c) => (Array.isArray(c.attend) ? c.attend : (c.attend = []));
+  const memberMap = (c) => new Map(membersOf(c).map((m) => [m.id, m]));
+  const attAmt = (c, x, mm = memberMap(c)) => Math.round(Object.entries(x.who || {}).reduce((a, [id, f]) => a + (mm.has(id) ? num(mm.get(id).rate) * num(f) : 0), 0));
+  function laborSummary(c) {
+    const mm = memberMap(c), byPerson = {}; let total = 0, mandays = 0;
+    attendOf(c).forEach((x) => Object.entries(x.who || {}).forEach(([id, f]) => {
+      if (!mm.has(id) || !num(f)) return; const a = num(mm.get(id).rate) * num(f);
+      byPerson[id] = byPerson[id] || { days: 0, amt: 0 }; byPerson[id].days += num(f); byPerson[id].amt += a; total += a; mandays += num(f);
+    }));
+    return { byPerson, total: Math.round(total), mandays, count: attendOf(c).length };
+  }
+  const nTxt = (v) => String(Math.round(num(v) * 10) / 10);
+  const fTxt = (f) => (num(f) === 0.5 ? '半日' : `${nTxt(f)}日`);
+  // ほかの現場に入ったことがある人（名前ごとに一番新しい日当）
+  function otherPeople(c) {
+    const have = new Set(membersOf(c).map((m) => m.name.trim())), out = new Map();
+    state.cases.forEach((x) => { if (x.id !== c.id) membersOf(x).forEach((m) => { const n = String(m.name || '').trim(); if (n && !have.has(n)) out.set(n, m.rate); }); });
+    return [...out.entries()];
+  }
+  function addMember(c, name, rate) {
+    const m = { id: uid(), name: String(name || '').trim(), rate: rate === '' || rate == null ? num(state.settings.cLabor) : num(rate) };
+    membersOf(c).push(m); return m;
+  }
+  function memberHtml(c, sum) {
+    const ms = membersOf(c), others = otherPeople(c);
+    return `<ul class="mem-list">${ms.map((m) => { const p = sum.byPerson[m.id]; return `<li data-pid="${m.id}">
+        <input class="mem-name" data-mf="name" value="${esc(m.name)}" placeholder="名前" aria-label="名前">
+        <label class="mem-rate"><span>日当</span><input type="number" inputmode="numeric" min="0" data-mf="rate" value="${esc(m.rate)}" aria-label="${esc(m.name)}の日当"><span>円</span></label>
+        <span class="mem-sum">${p ? `${nTxt(p.days)}日・¥${yen(p.amt)}` : 'まだ0日'}</span>
+        <button type="button" class="x small-x" data-pdel="${m.id}" aria-label="${esc(m.name)}を外す"></button></li>`; }).join('') || '<li class="empty-row">まだ人が入っていません。下の「＋ 人を足す」から名前と日当を入れてください。</li>'}</ul>
+      <div class="mem-add"><input id="memName" placeholder="名前（例 田中）" aria-label="足す人の名前"><label class="mem-rate"><span>日当</span><input id="memRate" type="number" inputmode="numeric" min="0" placeholder="${esc(state.settings.cLabor)}" aria-label="足す人の日当"><span>円</span></label><button type="button" class="btn ghost" data-padd>＋ 人を足す</button></div>
+      ${others.length ? `<div class="sec-label">ほかの現場に入った人（押すと足す）</div><div class="choice">${others.map(([n, r]) => `<button type="button" class="cbtn" data-pcopy="${esc(n)}" data-rate="${esc(r)}">${esc(n)}<small>¥${yen(r)}</small></button>`).join('')}</div>` : ''}`;
+  }
+  function renderLabor(c) {
+    const box = $('#laborList'); if (!box) return;
+    const sum = laborSummary(c), mm = memberMap(c), list = attendOf(c).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    box.innerHTML = `
+      <section class="card"><div class="ct">この現場の人<small>${membersOf(c).length}人</small></div>${memberHtml(c, sum)}</section>
+      <div class="sumlist"><div class="total"><span>この現場の人件費 合計（${nTxt(sum.mandays)}人工）</span><b>¥${yen(sum.total)}</b></div></div>
+      <h2>出面（入った日）</h2>
+      <ul class="rows lab-rows">${list.map((x) => `<li class="lab-row">
+        <div class="lr-main"><b>${md(x.date)}</b><small>${Object.entries(x.who || {}).filter(([id, f]) => mm.has(id) && num(f)).map(([id, f]) => `${esc(mm.get(id).name || '（名前なし）')}${num(f) === 1 ? '' : `（${fTxt(f)}）`}`).join('・') || 'だれもいません'}</small></div>
+        <b class="lr-amt">¥${yen(attAmt(c, x, mm))}</b>
+        <span class="lr-btns"><button type="button" class="btn ghost small" data-attedit="${x.id}">直す</button><button type="button" class="btn ghost small" data-attdel="${x.id}">削除</button></span></li>`).join('') || '<li class="empty-row">まだ出面がありません。「＋ 出面をつける」で入った日と人を選びます。</li>'}</ul>`;
+  }
+  // 出面のシート（日付を選ぶと、その日の出面があれば直す）
+  let att = null;
+  const isoOfDate = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  function loadAtt(date) {
+    const c = cur(), ex = attendOf(c).find((x) => x.date === date);
+    if (ex) { att = { id: ex.id, date, who: { ...ex.who } }; return; }
+    const last = attendOf(c).slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    const who = {}; membersOf(c).forEach((m) => { who[m.id] = last ? num((last.who || {})[m.id]) : 1; });
+    att = { id: null, date, who };
+  }
+  function openLab(date) {
+    loadAtt(date || todayIso());
+    $('#labSheet').hidden = false; document.body.classList.add('sheet-open'); renderLabSheet();
+  }
+  const closeLab = () => { $('#labSheet').hidden = true; document.body.classList.remove('sheet-open'); };
+  function renderLabSheet() {
+    const c = cur(), y = (() => { const x = today(); x.setDate(x.getDate() - 1); return isoOfDate(x); })(), other = att.date !== todayIso() && att.date !== y;
+    $('#labBody').innerHTML = `
+      <div class="field"><div class="flabel"><i>1</i>いつ？${att.id ? '<small>（この日の出面を直します）</small>' : ''}</div><div class="choice">
+        <button type="button" class="cbtn ${att.date === todayIso() ? 'on' : ''}" data-lday="0">今日</button><button type="button" class="cbtn ${att.date === y ? 'on' : ''}" data-lday="-1">昨日</button>
+        <label class="cbtn date ${other ? 'on' : ''}">${other ? md(att.date) : '日付を選ぶ'}<input type="date" id="labDate" value="${esc(att.date)}"></label></div></div>
+      <div class="field"><div class="flabel"><i>2</i>だれが入った？<small>押すたびに 1日 → 半日 → 休み</small></div>
+        ${membersOf(c).length ? `<div class="att-grid">${membersOf(c).map((m) => { const f = num(att.who[m.id]); return `<button type="button" class="att ${f === 1 ? 'on' : f ? 'half' : ''}" data-aw="${m.id}"><b>${esc(m.name || '（名前なし）')}</b><small>${f ? fTxt(f) : '休み'}・¥${yen(m.rate)}</small></button>`; }).join('')}</div>
+          <div class="att-quick"><button type="button" class="link" data-aall="1">全員 1日</button><button type="button" class="link" data-aall="0">全員 休み</button></div>` : '<p class="hint">まだこの現場の人がいません。下で名前と日当を入れて足してください。</p>'}
+        <div class="mem-add"><input id="labNewName" placeholder="人を足す（名前）" aria-label="足す人の名前"><label class="mem-rate"><span>日当</span><input id="labNewRate" type="number" inputmode="numeric" min="0" placeholder="${esc(state.settings.cLabor)}" aria-label="足す人の日当"><span>円</span></label><button type="button" class="btn ghost" data-anew>＋</button></div>
+      </div>`;
+    labCalc();
+  }
+  function labCalc() {
+    const c = cur(), ppl = Object.values(att.who).filter((f) => num(f) > 0).length, md2 = Object.values(att.who).reduce((a, f) => a + num(f), 0);
+    $('#labCalc').innerHTML = `${ppl}人（${nTxt(md2)}人工）<b>¥${yen(attAmt(c, att))}</b>`;
+  }
+  $('#labSheet').addEventListener('click', (e) => {
+    if (e.target.id === 'labSheet' || e.target.closest('[data-close]')) { closeLab(); return; }
+    const c = cur(); let b;
+    if ((b = e.target.closest('[data-aw]'))) { const id = b.dataset.aw, f = num(att.who[id]); att.who[id] = f === 1 ? 0.5 : f === 0.5 ? 0 : 1; }
+    else if ((b = e.target.closest('[data-aall]'))) membersOf(c).forEach((m) => { att.who[m.id] = num(b.dataset.aall); });
+    else if ((b = e.target.closest('[data-lday]'))) { const x = today(); x.setDate(x.getDate() + Number(b.dataset.lday)); const w = att; loadAtt(isoOfDate(x)); if (!att.id && !w.id) att.who = w.who; }
+    else if (e.target.closest('[data-anew]')) {
+      const n = $('#labNewName').value.trim(); if (!n) { $('#labNewName').focus(); return; }
+      const m = addMember(c, n, $('#labNewRate').value); att.who[m.id] = 1; save(); renderLabor(c);
+    } else return;
+    renderLabSheet();
+  });
+  $('#labSheet').addEventListener('change', (e) => { if (e.target.id === 'labDate' && e.target.value) { const w = att; loadAtt(e.target.value); if (!att.id && !w.id) att.who = w.who; renderLabSheet(); } });
+  $('#labSubmit').addEventListener('click', () => {
+    const c = cur(), who = {}; Object.entries(att.who).forEach(([id, f]) => { if (num(f) > 0) who[id] = num(f); });
+    const ex = att.id ? attendOf(c).find((x) => x.id === att.id) : attendOf(c).find((x) => x.date === att.date);
+    if (!Object.keys(who).length) {
+      if (ex) { c.attend = attendOf(c).filter((x) => x !== ex); save(); renderAll(); closeLab(); toast(`${md(att.date)}の出面を消しました`); } else toast('入った人を選んでください');
+      return;
+    }
+    if (ex) { ex.who = who; ex.date = att.date; } else attendOf(c).push({ id: uid(), date: att.date, who });
+    save(); renderAll(); closeLab(); toast(`${md(att.date)}の出面を${ex ? '直しました' : '記録しました'}：${Object.keys(who).length}人 ¥${yen(attAmt(c, { who }))}`);
+  });
+  $('#labOpen').addEventListener('click', () => openLab());
+  const labDelArmed = {};
+  $('#laborList').addEventListener('click', (e) => {
+    const c = cur(); let b;
+    if ((b = e.target.closest('[data-attedit]'))) { const x = attendOf(c).find((y) => y.id === b.dataset.attedit); if (x) openLab(x.date); return; }
+    if ((b = e.target.closest('[data-padd]'))) { const n = $('#memName').value.trim(); if (!n) { $('#memName').focus(); return; } addMember(c, n, $('#memRate').value); save(); renderAll(); toast(`${n}さんを足しました`); return; }
+    if ((b = e.target.closest('[data-pcopy]'))) { addMember(c, b.dataset.pcopy, b.dataset.rate); save(); renderAll(); toast(`${b.dataset.pcopy}さんを足しました`); return; }
+    const del = (key, id, fn) => {
+      if (!labDelArmed[key]) { b.textContent !== '' && (b.dataset.old = b.textContent); b.classList.add('armed'); if (b.textContent) b.textContent = 'もう一度'; labDelArmed[key] = setTimeout(() => { b.classList.remove('armed'); if (b.dataset.old) b.textContent = b.dataset.old; delete labDelArmed[key]; }, 3000); toast('もう一度押すと消します'); return; }
+      clearTimeout(labDelArmed[key]); delete labDelArmed[key]; fn(); save(); renderAll();
+    };
+    if ((b = e.target.closest('[data-attdel]'))) { const id = b.dataset.attdel; del('a' + id, id, () => { c.attend = attendOf(c).filter((x) => x.id !== id); }); return; }
+    if ((b = e.target.closest('[data-pdel]'))) {
+      const id = b.dataset.pdel, p = laborSummary(c).byPerson[id];
+      if (p) { toast(`出面に${nTxt(p.days)}日入っているので外せません。先に出面から外してください`); return; }
+      del('p' + id, id, () => { c.members = membersOf(c).filter((m) => m.id !== id); });
+    }
+  });
+  // 名前・日当はいつでも直せる（日当を変えると、その人の今までの出面も新しい日当で計算）
+  $('#laborList').addEventListener('change', (e) => {
+    const f = e.target.dataset.mf; if (!f) return; const c = cur(), m = membersOf(c).find((x) => x.id === e.target.closest('[data-pid]').dataset.pid); if (!m) return;
+    m[f] = f === 'rate' ? Math.max(0, num(e.target.value)) : e.target.value.trim(); save(); renderAll();
+    if (f === 'rate') toast(`${m.name || 'この人'}の日当を¥${yen(m.rate)}にしました（今までの出面も計算し直し）`);
+  });
   // ---------- 見積：原価と提案単価を分けて見る・直す（履歴つき） ----------
   function renderEstPanel(c, s, e) {
     const box = $('#estPanel'); if (!box) return;
