@@ -956,3 +956,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .r-title .gr { font-size: 12px; padding: 0 6px; border-radius: 6px; background: var(--soft, #eceff3); color: var(--accent); }
 .grade-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .grade-row .choice { margin: 0; }
+.grade-row { display: block; margin-top: 12px; }
+.grade-row .flabel.sm { font-size: 14px; margin-bottom: 6px; }
+.grade-row .flabel.sm small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.choice.grades .cbtn { display: inline-flex; flex-direction: column; align-items: center; min-width: 64px; line-height: 1.2; }
+.choice.grades .cbtn small { font-size: 11px; opacity: .8; font-weight: 400; }

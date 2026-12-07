@@ -1294,7 +1294,9 @@
     const cnt = {}; allMs().forEach((m) => { cnt[m.type] = (cnt[m.type] || 0) + 1; });
     const base = [...new Set([...(state.settings.alwaysTypes || []), ...Object.keys(cnt)])].filter((t) => WT[t]);
     const order = (state.settings.alwaysTypes || []);
-    base.sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0) || order.indexOf(a) - order.indexOf(b));
+    // 種類は設定の順番のまま（処分場の単価表と同じ並び）。設定にない種類は、よく使う順に後ろへ
+    const at = (x) => (order.includes(x) ? order.indexOf(x) : 1000);
+    base.sort((a, b) => at(a) - at(b) || (cnt[b] || 0) - (cnt[a] || 0));
     return { main: base, rest: WASTE_TYPES.map((w) => w.id).filter((t) => !base.includes(t)) };
   }
   function recDisposers() {
@@ -1344,8 +1346,11 @@
       <div class="field"><div class="flabel"><i>2</i>なにを捨てた？</div>
         <div class="choice types">${types.map((id) => chipBtn('rtype', id, `<span class="sw" style="--wc:${colorOf(id)}"></span>${esc(WT[id].name)}`, id === R.type)).join('')}
         ${t.rest.length ? `<button type="button" class="cbtn more" data-rmore>${R.more ? '少なく表示' : '＋ ほかの種類'}</button>` : ''}</div>
-        ${(() => { const gs = gradesOf({ type: R.type, disposer: R.disposer, caseId: R.caseId }); if (!gs.includes(R.grade)) R.grade = '';
-          return gs.length > 1 ? `<div class="grade-row"><span class="sub">ランク</span><div class="choice">${chipBtn('rgrade', '-', 'いつもの', !R.grade)}${gs.map((g) => chipBtn('rgrade', g, g, R.grade === g)).join('')}</div></div>` : ''; })()}</div>
+        ${(() => { const gs = gradesOf({ type: R.type, disposer: R.disposer, caseId: R.caseId });
+          if (gs.length > 1 && !gs.includes(R.grade)) { const c0 = state.cases.find((x) => x.id === R.caseId), b0 = KJCore.priceInfo(state, R.disposer, R.type, c0); R.grade = gs.find((g) => { const pi = KJCore.priceInfo(state, R.disposer, R.type, c0, g); return pi.price === b0.price && pi.unit === b0.unit; }) || gs[0]; }
+          if (gs.length < 2) R.grade = '';
+          const c = state.cases.find((x) => x.id === R.caseId), pr = (g) => { const pi = KJCore.priceInfo(state, R.disposer, R.type, c, g); return pi.price ? `<small>¥${yen(pi.price)}/${esc(pi.unit)}</small>` : ''; };
+          return gs.length > 1 ? `<div class="grade-row"><div class="flabel sm">${esc((WT[R.type] || {}).name || '')}のランク・種類<small>（${esc(R.disposer)}の単価）</small></div><div class="choice grades">${gs.map((g) => chipBtn('rgrade', g, `<b>${esc(g)}</b>${pr(g)}`, R.grade === g)).join('')}</div></div>` : ''; })()}</div>
       <div class="field"><div class="flabel"><i>3</i>${R.unit === '㎥' ? '量（立米）は？' : isPiece(R.unit) ? '数は？' : '重さは？'}<small class="unit-note">単価 ¥${yen(defaultPriceOf({ type: R.type, disposer: R.disposer, caseId: R.caseId, grade: R.grade }).price)}/${pu}</small></div>
         <div class="qty-row"><input id="recQty" class="qty-in" type="number" inputmode="decimal" min="0" step="0.001" placeholder="0" value="${esc(R.qty)}" aria-label="数量">
           <div class="unit ${units.length === 1 ? 'one' : ''}">${units.map((u) => `<button type="button" data-runit="${u}" class="${R.unit === u ? 'on' : ''}">${u}</button>`).join('')}</div></div>

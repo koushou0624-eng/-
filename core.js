@@ -236,7 +236,7 @@
   // ランク（A・B・C・D・Z）：「A」「無筋B」「Z（木質チップ…）」から取り出す
   const gradeOf = (x) => { const m = String(x || '').match(/^([A-Z])(?=$|[（(\s])/) || String(x || '').match(/([A-Z])$/); return m ? m[1] : ''; };
   // 同じ種類の中の分け方：A・B などのランク。ランクがなければ「2t車用 ホイル付」「竹」「軽トラ」など
-  const variantOf = (r) => gradeOf(r.s) || [String(r.n || '').replace(/^タイヤ/, '').replace(/^[（(](.*)[）)]$/, '$1'), String(r.s || '').replace(/（.*$/, '')].filter(Boolean).join(' ').trim();
+  const variantOf = (r) => gradeOf(r.s) || [String(r.n || '').replace(/^(タイヤ|土砂混合)/, '').replace(/^[（(](.*)[）)]$/, '$1'), String(r.s || '').replace(/（.*$/, '')].filter(Boolean).join(' ').trim();
   // その現場・処分場・種類で選べるランクの行（いまの単位と同じ単位の行を優先）
   function gradeRows(state, disposer, type, c) {
     const s = state.settings || {};
