@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261207b">
+<link rel="stylesheet" href="style.css?v=20261207c">
 </head>
 <body>
 <!-- オープニング動画 -->
@@ -170,6 +170,11 @@
     <p class="hint">ここだけ入れれば始められます。ほかの情報は、あとから「情報」でいつでも入れられます。</p>
     <label>施主のお名前<span class="suffix-wrap"><input id="cqName" autocomplete="off" placeholder="例 山田"><span class="suffix">様邸</span></span></label>
     <label>現場の住所<input id="cqAddr" autocomplete="off" placeholder="例 大阪市住吉区〇〇1-2-3"></label>
+    <div class="field"><div class="flabel">元請（元請けの会社）</div>
+      <div class="choice" id="cqPrimeQuick"><button type="button" data-v="" class="on">自社・なし</button><button type="button" data-v="株式会社HIRAYAMA">ヒラヤマ</button><button type="button" data-v="other">ほか</button></div>
+      <input id="cqPrime" list="primeList" autocomplete="off" placeholder="元請の会社名" hidden>
+      <span class="sub">元請がヒラヤマなら、ヒラヤマの処分場は自動で解体コードの安い単価になります。</span></div>
+    <datalist id="primeList"></datalist>
     <div class="field"><div class="flabel">構造</div><div class="choice" id="cqStruct">
       <button type="button" data-v="wood" class="on">木造</button><button type="button" data-v="steel">鉄骨造</button><button type="button" data-v="rc">RC造</button><button type="button" data-v="src">SRC造</button></div></div>
     <label>延床面積（㎡）<input id="cqArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例 99"><span class="sub">坪で分かるときは 坪×3.3 です（30坪 ≒ 99㎡）</span></label>
@@ -231,7 +236,8 @@
         <label>除去する面積（㎡）<input name="asbestosM2" type="number" inputmode="decimal" min="0" step="0.5" value="0"></label>
       </fieldset>
       <fieldset data-part="contract">
-        <legend>請負金額</legend>
+        <legend>請負金額・元請</legend>
+        <label>元請（元請けの会社）<input name="prime" list="primeList" autocomplete="off" data-blank placeholder="自社が元請なら空欄（例 株式会社HIRAYAMA）"></label>
         <label>請負金額（円）<input name="contractAmount" type="number" min="0" inputmode="numeric" data-blank placeholder="例 1500000"></label>
         <label>税<select name="contractTax" data-blank><option value="ex">税抜</option><option value="in">税込</option></select></label>
         <p class="hint">この金額で、この現場の利益を計算します。空欄なら見積の金額を使います。</p>
@@ -487,11 +493,11 @@
 
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="core.js?v=20261207b"></script>
-<script src="xlsx.js?v=20261207b"></script>
-<script src="app.js?v=20261207b"></script>
-<script src="cloud.js?v=20261207b"></script>
-<script src="pdf.js?v=20261207b"></script>
+<script src="core.js?v=20261207c"></script>
+<script src="xlsx.js?v=20261207c"></script>
+<script src="app.js?v=20261207c"></script>
+<script src="cloud.js?v=20261207c"></script>
+<script src="pdf.js?v=20261207c"></script>
 <script>
   // 電波がなくても開けるように（https のときだけ）
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

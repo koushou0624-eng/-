@@ -197,9 +197,21 @@
 
   // 単価：処分場ごとの単価 → 標準の単価。単位（円/t・円/kg・円/㎥）も種類・処分場ごとに決められる
   const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || ((WT[type] || {}).unit === '㎥' ? '㎥' : 't');
-  function priceInfo(state, disposer, type) {
+  // 元請が決まった会社のとき（例：元請がヒラヤマ → 解体コードの安い単価）に使う、処分場のもう一つの単価
+  const PRIME_WORDS = 'ヒラヤマ,HIRAYAMA,平山';
+  function primeIsCode(site, c) {
+    if (!site || !site.code || !c || !c.prime) return false;
+    const norm = (x) => kana(String(x)).toLowerCase().replace(/[\s、,，・\-ー－−()（）「」『』株式会社㈱]/g, '');
+    const p = norm(c.prime);
+    return String(site.code.when || PRIME_WORDS).split(/[,、，]+/).map(norm).filter(Boolean).some((w) => p.includes(w));
+  }
+  function priceInfo(state, disposer, type, c) {
     const s = state.settings || {};
     const st = (s.sites || []).find((x) => x.name && x.name.trim() === String(disposer || '').trim());
+    if (primeIsCode(st, c)) {
+      const cv = (st.code.prices || {})[type];
+      if (cv !== '' && cv != null) return { price: num(cv), unit: ((st.code.units || {})[type]) || ((st.units || {})[type]) || stdUnit(s, type), site: true, code: true };
+    }
     const v = st && st.prices ? st.prices[type] : '';
     if (v !== '' && v != null) return { price: num(v), unit: ((st.units || {})[type]) || stdUnit(s, type), site: true };
     return { price: num((s.dispPrices || {})[type]), unit: stdUnit(s, type), site: false };
@@ -342,9 +354,9 @@
 
   function recordReply(r, state) {
     const w = WT[r.type] || { name: r.type, unit: 't' };
-    const pi = priceInfo(state, r.disposer, r.type), qu = r.unit === 'm3' ? '㎥' : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
+    const pi = priceInfo(state, r.disposer, r.type, r.target), qu = r.unit === 'm3' ? '㎥' : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
     const qtyTxt = qu === '㎥' ? `${r.qty}㎥` : pi.unit === 'kg' ? `${Math.round(r.qty * 1000)}kg` : `${r.qty}t`;
-    const costTxt = !pi.price ? '単価未登録' : cost == null ? `単価が「円/${pi.unit}」なので計算できません（${pi.unit === '㎥' ? '㎥（立米）' : '重さ'}で送ってください）` : `¥${yen(cost)}（単価 ¥${yen(pi.price)}/${pi.unit}）`;
+    const costTxt = !pi.price ? '単価未登録' : cost == null ? `単価が「円/${pi.unit}」なので計算できません（${pi.unit === '㎥' ? '㎥（立米）' : '重さ'}で送ってください）` : `¥${yen(cost)}（単価 ¥${yen(pi.price)}/${pi.unit}${pi.code ? '・元請ヒラヤマの単価' : ''}）`;
     const site = (state.settings && (state.settings.sites || []).find((x) => x.name === r.disposer)) ? '' : '（単価が未登録の処分場です）';
     return `✅ 登録しました\n現場：${caseLabel(r.target)}\n日付：${r.date.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1/$2')}\nゴミ：${w.name} ${qtyTxt}\n処分場：${r.disposer || '（未入力）'}${site}\n処分代：${costTxt}\n\n間違えたら「取消」と送ってください。`;
   }
@@ -461,7 +473,7 @@
     WASTE_TYPES, WT, setCustomTypes, plus3BizDays, manifestChecks, merge3,
     LEASE_MODES, lastOfMonth, addMonthsClamp, companyOf, closeOf, closeLabel, closeDate, segEnd, dayCount, mLabel, leaseCalc,
     caseName, collectAlerts, alertMessage,
-    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
+    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
   };
   root.KJCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
