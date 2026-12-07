@@ -936,6 +936,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .q-acts .btn.go { flex: 1 1 100%; }
 .sitehead .site-name .chip { font-size: 13px; vertical-align: middle; }
 
+.ln-warn { background: var(--warn-soft, #fff4e0); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; margin: 6px 0; }
+
 .case-switch select{color:#1d232b;background:#fff}
 .paper th{color:#000}
 .disclaimer{background:var(--soft);color:var(--muted);font-size:13px;padding:8px 12px;border-radius:6px;margin:0 0 12px}
@@ -2021,7 +2023,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   }
 
   let state = load();
-  const cur = () => state.cases.find((c) => c.id === state.currentId) || state.cases[0];
+  const cur = () => state.cases.find((c) => c.id === state.currentId) || state.cases.find((c) => !c.quote) || state.cases[0];
   // 見積だけ（まだ現場でない）は c.quote = 'open'（見積中）／'lost'（失注）。受注したら c.quote を消して現場にする
   const isQuote = (c) => !!(c && c.quote);
   const sitesOnly = () => state.cases.filter((c) => !c.quote);
@@ -3478,7 +3480,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   }
   $('#summaryOut').addEventListener('click', (e) => {
     const c = cur(); let b;
-    if ((b = e.target.closest('[data-st]'))) { c.status = b.dataset.st; save(); renderAll(); toast(`「${b.textContent}」にしました`); return; }
+    if ((b = e.target.closest('[data-st]'))) { c.status = b.dataset.st; if (c.status === 'done') c.doneAt = c.doneAt || todayIso(); else delete c.doneAt; save(); renderAll(); toast(`「${b.textContent}」にしました`); return; }
     if ((b = e.target.closest('[data-todo]'))) {
       c.todos = c.todos || {}; const k = b.dataset.todo;
       if (c.todos[k]) delete c.todos[k]; else c.todos[k] = todayIso();
@@ -3551,9 +3553,15 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   // 出面は「変えるまで毎日くり越し」。記録は変えた日だけ持ち、日ごとの人は計算で出す。
   //  only:true の記録はその日だけ（休工・欠勤など）。日曜は休み。全員休みで「この日から」なら、そこで止まる。完了の現場は工期の終わり（なければ今日）まで。
   const addDayIso = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOfDate(d); };
+  // 人件費を数える最後の日：完了なら「完了にした日」か工期の終わり（早いほう）、それもなければ最後の出面の日
   function laborEnd(c) {
     const t = todayIso();
-    return caseStatus(c)[0] === 'done' && c.endDate && c.endDate < t ? c.endDate : t;
+    if (caseStatus(c)[0] !== 'done') return t;
+    const cand = [c.doneAt, c.endDate].filter((x) => x && x <= t).sort();
+    if (cand.length) return cand[0];
+    // 前から完了の現場（完了日なし）：最後に動きがあった日（出面・処分・経費）
+    const last = [...attendOf(c), ...manifestsOf(c), ...expensesOf(c)].map((x) => x.date).filter(Boolean).sort().pop();
+    return last && last < t ? last : t;
   }
   function laborDays(c) {
     const recs = attendOf(c).filter((x) => x.date).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.only ? 1 : -1)));
@@ -3624,7 +3632,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     box.innerHTML = `
       <section class="card lab-now ${now && !stopped && !done ? 'on' : ''}">
         <div class="ct">今の人<small>${now && !stopped && !done ? '変えるまで毎日自動で足します（日曜は休み）' : done ? '完了した現場なので止まっています' : stopped ? '止まっています' : 'まだ出面がありません'}</small></div>
-        ${now && !stopped ? `<p class="ln-who">${names(now)}</p><p class="ln-amt">1日あたり <b>¥${yen(nowAmt)}</b>${sum.today ? `<span>今日の分も入っています</span>` : ''}</p>` : '<p class="hint">「＋ 出面をつける」で入る人を選ぶと、その日から毎日自動で人件費を足していきます。</p>'}
+        ${now && !stopped && !done && c.endDate && c.endDate < todayIso() ? `<p class="ln-warn">工期の終わり（${md(c.endDate)}）を過ぎても毎日足しています。工事が終わっていたら「出面をつける」で全員休み（この日から）にするか、現場を完了にしてください。</p>` : ''}
+        ${now && !stopped && !done ? `<p class="ln-who">${names(now)}</p><p class="ln-amt">1日あたり <b>¥${yen(nowAmt)}</b>${sum.today ? `<span>今日の分も入っています</span>` : ''}</p>` : '<p class="hint">「＋ 出面をつける」で入る人を選ぶと、その日から毎日自動で人件費を足していきます。</p>'}
         <div class="ln-total"><span>今日までの人件費（${nTxt(sum.mandays)}人工・${sum.count}日）</span><b>¥${yen(sum.total)}</b></div>
       </section>
       <section class="card"><div class="ct">この現場の人<small>${membersOf(c).length}人・日当を直すとすぐ計算し直します</small></div>${memberHtml(c, sum)}</section>
@@ -3779,7 +3788,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     if ((b = e.target.closest('[data-qinfo]'))) { editInfo(b.dataset.qinfo); return true; }
     if ((b = e.target.closest('[data-qwin]'))) {
       if (!armTwice('win' + c.id, b, 'もう一度押すと現場にします')) return true;
-      delete c.quote; c.wonAt = todayIso(); if (!c.status || c.status === 'done') c.status = 'plan';
+      delete c.quote; c.wonAt = todayIso(); delete c.status; delete c.doneAt;
       save(); renderAll(); openCase(c.id, 'summary'); toast(`「${caseName(c)}」を現場にしました。工期を入れてください`); return true;
     }
     if (e.target.closest('[data-qlost]')) { c.quote = c.quote === 'lost' ? 'open' : 'lost'; save(); renderAll(); toast(c.quote === 'lost' ? '失注にしました' : '見積中に戻しました'); return true; }
