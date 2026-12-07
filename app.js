@@ -2291,6 +2291,7 @@
     if (/^木くず/.test(n)) return 'wood';
     if (/^石膏ボード/.test(n)) return 'gypsum';
     if (/^混合廃棄物/.test(n)) return 'mixed';
+    if (/^土砂混合/.test(n)) return 'mixed'; // ミンチをキロで出すとき（管理型混合・土砂含む）
     if (/^非飛散性アスベスト/.test(n)) return 'asb';
     return null;
   }
