@@ -25,6 +25,9 @@
     { id: 'asb', name: 'アスベスト（レベル3の成形板など）', legal: '石綿含有産業廃棄物', unit: '㎥' },
     { id: 'asbsp', name: 'アスベスト（レベル1・2の吹付けなど）', legal: '廃石綿等（特別管理産業廃棄物）', unit: '㎥', sp: true },
   ];
+  // 個数で数える単位（タイヤ＝本、タタミ＝枚、軽トラ＝台）
+  const PIECE_UNITS = ['本', '枚', '台'];
+  const PRICE_UNITS = ['t', 'kg', '㎥', ...PIECE_UNITS];
   const WT = Object.fromEntries(WASTE_TYPES.map((w) => [w.id, w]));
   const BASE_COUNT = WASTE_TYPES.length;
   // 設定で足したゴミの種類（settings.customTypes）を、種類の一覧に入れる（何度呼んでも同じ結果）
@@ -32,7 +35,7 @@
     WASTE_TYPES.splice(BASE_COUNT).forEach((w) => { delete WT[w.id]; });
     (list || []).forEach((u) => {
       if (!u || !u.id || !u.name) return;
-      const w = { id: u.id, name: String(u.name), legal: u.legal || 'その他（種類を確認）', unit: u.unit === '㎥' ? '㎥' : 't', custom: true, alias: u.alias || '' };
+      const w = { id: u.id, name: String(u.name), legal: u.legal || 'その他（種類を確認）', unit: ['㎥', ...PIECE_UNITS].includes(u.unit) ? u.unit : 't', custom: true, alias: u.alias || '' };
       WASTE_TYPES.push(w); WT[w.id] = w;
     });
   }
@@ -196,7 +199,7 @@
   const caseLabel = (c) => `${caseName(c)}${c.siteAddress ? '（' + c.siteAddress + '）' : ''}`;
 
   // 単価：処分場ごとの単価 → 標準の単価。単位（円/t・円/kg・円/㎥）も種類・処分場ごとに決められる
-  const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || ((WT[type] || {}).unit === '㎥' ? '㎥' : 't');
+  const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || (PIECE_UNITS.includes((WT[type] || {}).unit) ? WT[type].unit : (WT[type] || {}).unit === '㎥' ? '㎥' : 't');
   // 元請が決まった会社のとき（例：元請がヒラヤマ → 解体コードの安い単価）に使う、処分場のもう一つの単価
   const PRIME_WORDS = 'ヒラヤマ,HIRAYAMA,平山';
   function primeIsCode(site, c) {
@@ -206,8 +209,19 @@
     return String(site.code.when || PRIME_WORDS).split(/[,、，]+/).map(norm).filter(Boolean).some((w) => p.includes(w));
   }
   // 単価表（紙の表を入れたもの）の行が、アプリのどの種類にあたるか
+  // 写真の単価表にある、そのほかの種類（設定の「足した種類」に入れて使う）
+  const SHEET_KINDS = [
+    ['h_concc', /^コンクリート/, /^C/], ['h_glassc', /^ガラス陶磁器/], ['h_akagawara', /^赤瓦/], ['h_renga', /^レンガ/], ['h_glass', /^ガラス$/],
+    ['h_gareki', /^がれき類/], ['h_stone', /^加工石/], ['h_colorbest', /^カラーベスト/], ['h_siding', /^サイディング/], ['h_alc', /^ALC/],
+    ['h_styro', /^廃プラ/, /発泡/], ['h_cloth', /^クロス/], ['h_tire', /^タイヤ/], ['h_hashira', /^柱材/],
+    ['h_kusaki', /^(生木|葉|草|竹|伐根)/], ['h_paper', /^紙くず/], ['h_tatami', /^タタミ/], ['h_fiber', /^繊維くず/], ['h_insul', /^断熱材/],
+    ['h_mokumou', /^木毛板/], ['h_asbboard', /^非飛散性アスベスト（管理型/], ['h_zando', /^残土/], ['h_hyoudo', /^表土/],
+    ['h_odei', /^汚泥/], ['h_vacuum', /^バキューム汚泥/], ['h_nanjaku', /^軟弱土/],
+  ];
   function sheetType(r) {
     const n = (r && r.n) || '', st = (r && r.s) || '';
+    for (const [id, rn, rs] of SHEET_KINDS) if (WT[id] && rn.test(n) && (!rs || rs.test(st))) return id;
+    if (/^廃プラ/.test(n) && /発泡/.test(st)) return null;
     if (/コンクリート/.test(n)) return /有筋/.test(st) ? 'concreteR' : /無筋/.test(st) ? 'concrete' : null;
     if (/アスファルト/.test(n)) return 'asphalt';
     if (n === '瓦') return 'glass';
@@ -221,21 +235,27 @@
   }
   // ランク（A・B・C・D・Z）：「A」「無筋B」「Z（木質チップ…）」から取り出す
   const gradeOf = (x) => { const m = String(x || '').match(/^([A-Z])(?=$|[（(\s])/) || String(x || '').match(/([A-Z])$/); return m ? m[1] : ''; };
+  // 同じ種類の中の分け方：A・B などのランク。ランクがなければ「2t車用 ホイル付」「竹」「軽トラ」など
+  const variantOf = (r) => gradeOf(r.s) || [String(r.n || '').replace(/^タイヤ/, '').replace(/^[（(](.*)[）)]$/, '$1'), String(r.s || '').replace(/（.*$/, '')].filter(Boolean).join(' ').trim();
   // その現場・処分場・種類で選べるランクの行（いまの単位と同じ単位の行を優先）
   function gradeRows(state, disposer, type, c) {
     const s = state.settings || {};
     const st = (s.sites || []).find((x) => x.name && x.name.trim() === String(disposer || '').trim());
     if (!st) return [];
     const set = primeIsCode(st, c) && st.code && (st.code.sheet || []).length ? st.code : st;
-    const rows = (set.sheet || []).filter((r) => sheetType(r) === type && gradeOf(r.s) && ['t', 'kg', '㎥'].includes(r.u));
+    const rows = (set.sheet || []).filter((r) => sheetType(r) === type && PRICE_UNITS.includes(r.u));
+    if (rows.length < 2) return [];
+    // ランク（A・B…）のある物は、いまの単位と同じ単位の行だけ（ミンチ：キロの表と立米の表がある）
     const u = basePrice(state, disposer, type, c).unit, same = rows.filter((r) => r.u === u);
-    return same.length ? same : rows;
+    const lettered = rows.some((r) => gradeOf(r.s));
+    const out = lettered && same.length > 1 ? same : rows;
+    return out.filter((r) => variantOf(r));
   }
-  const gradesFor = (state, disposer, type, c) => [...new Set(gradeRows(state, disposer, type, c).map((r) => gradeOf(r.s)))];
+  const gradesFor = (state, disposer, type, c) => [...new Set(gradeRows(state, disposer, type, c).map(variantOf))];
   function priceInfo(state, disposer, type, c, grade) {
     const base = basePrice(state, disposer, type, c);
     if (grade) {
-      const row = gradeRows(state, disposer, type, c).find((r) => gradeOf(r.s) === grade);
+      const row = gradeRows(state, disposer, type, c).find((r) => variantOf(r) === grade);
       if (row) return { ...base, price: num(row.p), unit: row.u, site: true, grade };
     }
     return base;
@@ -254,6 +274,7 @@
   function priceFor(state, disposer, type) { return priceInfo(state, disposer, type).price; }
   // 処分代：数量（t か ㎥）× 単価（円/t・円/kg・円/㎥）。単位が合わないときは null
   function costOf(qty, qtyUnit, price, priceUnit) {
+    if (PIECE_UNITS.includes(qtyUnit) || PIECE_UNITS.includes(priceUnit)) return qtyUnit === priceUnit ? qty * price : null;
     if (qtyUnit === '㎥') return priceUnit === '㎥' ? qty * price : null;
     if (priceUnit === 'kg') return qty * 1000 * price;
     if (priceUnit === 't') return qty * price;
@@ -275,11 +296,12 @@
     else if (/一昨日|おととい/.test(raw)) { day = addDays(isoOf(now), -2); t = t.replace(/一昨日|オトトイ/g, ' '); }
     // 重さ・量：「3t」「3トン」「2.4ton」「3000kg」「3000キロ」「2m3」「2立米」
     let qty = null, unit = 't', explicit = false;
-    const w = t.match(/(\d+(?:\.\d+)?)\s*(トン|ton|t|kg|キロ|m3|立米|リューベ)(?![a-z])/i);
+    const w = t.match(/(\d+(?:\.\d+)?)\s*(トン|ton|t|kg|キロ|m3|立米|リューベ|本|枚|台)(?![a-z])/i);
     if (w) {
       qty = num(w[1]); explicit = true;
       if (/kg|キロ/i.test(w[2])) qty = qty / 1000;
       if (/m3|立米|リューベ/i.test(w[2])) unit = 'm3';
+      if (PIECE_UNITS.includes(w[2])) unit = w[2];
       t = t.replace(w[0], ' ');
     }
     // ゴミの種類（自分で足した種類の名前・呼び方も見る）
@@ -358,8 +380,10 @@
 
     // 単位を書かずに数字だけのとき：単価が㎥の種類なら㎥、100以上ならkgとみなす
     if (!explicit && qty != null && type) {
-      if (priceInfo(state, disposer, type, target, grade).unit === '㎥') unit = 'm3';
-      else if (qty >= 100) qty = qty / 1000;
+      const pu0 = priceInfo(state, disposer, type, target, grade).unit;
+      if (pu0 === '㎥') unit = 'm3';
+      else if (PIECE_UNITS.includes(pu0)) unit = pu0;
+      else if (qty >= (pu0 === 'kg' ? 20 : 100)) qty = qty / 1000; // 単価がキロの物（ガラ以外の細かい物）は20以上ならキロ
     }
     const res = { type, qty, unit, date: isoOf(day), disposer, target, candidates, grade };
     res.missing = [!type && 'type', qty == null && 'qty', !target && 'case'].filter(Boolean);
@@ -388,7 +412,7 @@
   function manifestFromRecord(r, state, by) {
     return {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'paper', no: '', date: r.date, type: r.type,
-      qty: String(Math.round(r.qty * 1000) / 1000), unit: r.unit === 'm3' ? '㎥' : 't', carrier: (state.settings || {}).defCarrier || '', disposer: r.disposer || '', grade: r.grade || '',
+      qty: String(Math.round(r.qty * 1000) / 1000), unit: r.unit === 'm3' ? '㎥' : PIECE_UNITS.includes(r.unit) ? r.unit : 't', carrier: (state.settings || {}).defCarrier || '', disposer: r.disposer || '', grade: r.grade || '',
       reg: '', b2: '', d: '', e: '', via: 'line', lineBy: by || '', lineAt: new Date().toISOString(),
     };
   }
@@ -397,8 +421,8 @@
 
   function recordReply(r, state) {
     const w = WT[r.type] || { name: r.type, unit: 't' };
-    const pi = priceInfo(state, r.disposer, r.type, r.target, r.grade), qu = r.unit === 'm3' ? '㎥' : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
-    const qtyTxt = qu === '㎥' ? `${r.qty}㎥` : pi.unit === 'kg' ? `${Math.round(r.qty * 1000)}kg` : `${r.qty}t`;
+    const pi = priceInfo(state, r.disposer, r.type, r.target, r.grade), qu = r.unit === 'm3' ? '㎥' : PIECE_UNITS.includes(r.unit) ? r.unit : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
+    const qtyTxt = qu === '㎥' || PIECE_UNITS.includes(qu) ? `${r.qty}${qu}` : pi.unit === 'kg' ? `${Math.round(r.qty * 1000)}kg` : `${r.qty}t`;
     const costTxt = !pi.price ? '単価未登録' : cost == null ? `単価が「円/${pi.unit}」なので計算できません（${pi.unit === '㎥' ? '㎥（立米）' : '重さ'}で送ってください）` : `¥${yen(cost)}（単価 ¥${yen(pi.price)}/${pi.unit}${pi.code ? '・元請ヒラヤマの単価' : ''}）`;
     const site = (state.settings && (state.settings.sites || []).find((x) => x.name === r.disposer)) ? '' : '（単価が未登録の処分場です）';
     const gs = r.grade ? [] : gradesFor(state, r.disposer, r.type, r.target);
@@ -518,7 +542,7 @@
     WASTE_TYPES, WT, setCustomTypes, plus3BizDays, manifestChecks, merge3,
     LEASE_MODES, lastOfMonth, addMonthsClamp, companyOf, closeOf, closeLabel, closeDate, segEnd, dayCount, mLabel, leaseCalc,
     caseName, collectAlerts, alertMessage,
-    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, gradesFor, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
+    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, variantOf, gradesFor, PIECE_UNITS, PRICE_UNITS, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
   };
   root.KJCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

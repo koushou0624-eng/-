@@ -1459,6 +1459,9 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     { id: 'asb', name: 'アスベスト（レベル3の成形板など）', legal: '石綿含有産業廃棄物', unit: '㎥' },
     { id: 'asbsp', name: 'アスベスト（レベル1・2の吹付けなど）', legal: '廃石綿等（特別管理産業廃棄物）', unit: '㎥', sp: true },
   ];
+  // 個数で数える単位（タイヤ＝本、タタミ＝枚、軽トラ＝台）
+  const PIECE_UNITS = ['本', '枚', '台'];
+  const PRICE_UNITS = ['t', 'kg', '㎥', ...PIECE_UNITS];
   const WT = Object.fromEntries(WASTE_TYPES.map((w) => [w.id, w]));
   const BASE_COUNT = WASTE_TYPES.length;
   // 設定で足したゴミの種類（settings.customTypes）を、種類の一覧に入れる（何度呼んでも同じ結果）
@@ -1466,7 +1469,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     WASTE_TYPES.splice(BASE_COUNT).forEach((w) => { delete WT[w.id]; });
     (list || []).forEach((u) => {
       if (!u || !u.id || !u.name) return;
-      const w = { id: u.id, name: String(u.name), legal: u.legal || 'その他（種類を確認）', unit: u.unit === '㎥' ? '㎥' : 't', custom: true, alias: u.alias || '' };
+      const w = { id: u.id, name: String(u.name), legal: u.legal || 'その他（種類を確認）', unit: ['㎥', ...PIECE_UNITS].includes(u.unit) ? u.unit : 't', custom: true, alias: u.alias || '' };
       WASTE_TYPES.push(w); WT[w.id] = w;
     });
   }
@@ -1630,7 +1633,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   const caseLabel = (c) => `${caseName(c)}${c.siteAddress ? '（' + c.siteAddress + '）' : ''}`;
 
   // 単価：処分場ごとの単価 → 標準の単価。単位（円/t・円/kg・円/㎥）も種類・処分場ごとに決められる
-  const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || ((WT[type] || {}).unit === '㎥' ? '㎥' : 't');
+  const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || (PIECE_UNITS.includes((WT[type] || {}).unit) ? WT[type].unit : (WT[type] || {}).unit === '㎥' ? '㎥' : 't');
   // 元請が決まった会社のとき（例：元請がヒラヤマ → 解体コードの安い単価）に使う、処分場のもう一つの単価
   const PRIME_WORDS = 'ヒラヤマ,HIRAYAMA,平山';
   function primeIsCode(site, c) {
@@ -1640,8 +1643,19 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     return String(site.code.when || PRIME_WORDS).split(/[,、，]+/).map(norm).filter(Boolean).some((w) => p.includes(w));
   }
   // 単価表（紙の表を入れたもの）の行が、アプリのどの種類にあたるか
+  // 写真の単価表にある、そのほかの種類（設定の「足した種類」に入れて使う）
+  const SHEET_KINDS = [
+    ['h_concc', /^コンクリート/, /^C/], ['h_glassc', /^ガラス陶磁器/], ['h_akagawara', /^赤瓦/], ['h_renga', /^レンガ/], ['h_glass', /^ガラス$/],
+    ['h_gareki', /^がれき類/], ['h_stone', /^加工石/], ['h_colorbest', /^カラーベスト/], ['h_siding', /^サイディング/], ['h_alc', /^ALC/],
+    ['h_styro', /^廃プラ/, /発泡/], ['h_cloth', /^クロス/], ['h_tire', /^タイヤ/], ['h_hashira', /^柱材/],
+    ['h_kusaki', /^(生木|葉|草|竹|伐根)/], ['h_paper', /^紙くず/], ['h_tatami', /^タタミ/], ['h_fiber', /^繊維くず/], ['h_insul', /^断熱材/],
+    ['h_mokumou', /^木毛板/], ['h_asbboard', /^非飛散性アスベスト（管理型/], ['h_zando', /^残土/], ['h_hyoudo', /^表土/],
+    ['h_odei', /^汚泥/], ['h_vacuum', /^バキューム汚泥/], ['h_nanjaku', /^軟弱土/],
+  ];
   function sheetType(r) {
     const n = (r && r.n) || '', st = (r && r.s) || '';
+    for (const [id, rn, rs] of SHEET_KINDS) if (WT[id] && rn.test(n) && (!rs || rs.test(st))) return id;
+    if (/^廃プラ/.test(n) && /発泡/.test(st)) return null;
     if (/コンクリート/.test(n)) return /有筋/.test(st) ? 'concreteR' : /無筋/.test(st) ? 'concrete' : null;
     if (/アスファルト/.test(n)) return 'asphalt';
     if (n === '瓦') return 'glass';
@@ -1655,21 +1669,27 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   }
   // ランク（A・B・C・D・Z）：「A」「無筋B」「Z（木質チップ…）」から取り出す
   const gradeOf = (x) => { const m = String(x || '').match(/^([A-Z])(?=$|[（(\s])/) || String(x || '').match(/([A-Z])$/); return m ? m[1] : ''; };
+  // 同じ種類の中の分け方：A・B などのランク。ランクがなければ「2t車用 ホイル付」「竹」「軽トラ」など
+  const variantOf = (r) => gradeOf(r.s) || [String(r.n || '').replace(/^タイヤ/, '').replace(/^[（(](.*)[）)]$/, '$1'), String(r.s || '').replace(/（.*$/, '')].filter(Boolean).join(' ').trim();
   // その現場・処分場・種類で選べるランクの行（いまの単位と同じ単位の行を優先）
   function gradeRows(state, disposer, type, c) {
     const s = state.settings || {};
     const st = (s.sites || []).find((x) => x.name && x.name.trim() === String(disposer || '').trim());
     if (!st) return [];
     const set = primeIsCode(st, c) && st.code && (st.code.sheet || []).length ? st.code : st;
-    const rows = (set.sheet || []).filter((r) => sheetType(r) === type && gradeOf(r.s) && ['t', 'kg', '㎥'].includes(r.u));
+    const rows = (set.sheet || []).filter((r) => sheetType(r) === type && PRICE_UNITS.includes(r.u));
+    if (rows.length < 2) return [];
+    // ランク（A・B…）のある物は、いまの単位と同じ単位の行だけ（ミンチ：キロの表と立米の表がある）
     const u = basePrice(state, disposer, type, c).unit, same = rows.filter((r) => r.u === u);
-    return same.length ? same : rows;
+    const lettered = rows.some((r) => gradeOf(r.s));
+    const out = lettered && same.length > 1 ? same : rows;
+    return out.filter((r) => variantOf(r));
   }
-  const gradesFor = (state, disposer, type, c) => [...new Set(gradeRows(state, disposer, type, c).map((r) => gradeOf(r.s)))];
+  const gradesFor = (state, disposer, type, c) => [...new Set(gradeRows(state, disposer, type, c).map(variantOf))];
   function priceInfo(state, disposer, type, c, grade) {
     const base = basePrice(state, disposer, type, c);
     if (grade) {
-      const row = gradeRows(state, disposer, type, c).find((r) => gradeOf(r.s) === grade);
+      const row = gradeRows(state, disposer, type, c).find((r) => variantOf(r) === grade);
       if (row) return { ...base, price: num(row.p), unit: row.u, site: true, grade };
     }
     return base;
@@ -1688,6 +1708,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function priceFor(state, disposer, type) { return priceInfo(state, disposer, type).price; }
   // 処分代：数量（t か ㎥）× 単価（円/t・円/kg・円/㎥）。単位が合わないときは null
   function costOf(qty, qtyUnit, price, priceUnit) {
+    if (PIECE_UNITS.includes(qtyUnit) || PIECE_UNITS.includes(priceUnit)) return qtyUnit === priceUnit ? qty * price : null;
     if (qtyUnit === '㎥') return priceUnit === '㎥' ? qty * price : null;
     if (priceUnit === 'kg') return qty * 1000 * price;
     if (priceUnit === 't') return qty * price;
@@ -1709,11 +1730,12 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     else if (/一昨日|おととい/.test(raw)) { day = addDays(isoOf(now), -2); t = t.replace(/一昨日|オトトイ/g, ' '); }
     // 重さ・量：「3t」「3トン」「2.4ton」「3000kg」「3000キロ」「2m3」「2立米」
     let qty = null, unit = 't', explicit = false;
-    const w = t.match(/(\d+(?:\.\d+)?)\s*(トン|ton|t|kg|キロ|m3|立米|リューベ)(?![a-z])/i);
+    const w = t.match(/(\d+(?:\.\d+)?)\s*(トン|ton|t|kg|キロ|m3|立米|リューベ|本|枚|台)(?![a-z])/i);
     if (w) {
       qty = num(w[1]); explicit = true;
       if (/kg|キロ/i.test(w[2])) qty = qty / 1000;
       if (/m3|立米|リューベ/i.test(w[2])) unit = 'm3';
+      if (PIECE_UNITS.includes(w[2])) unit = w[2];
       t = t.replace(w[0], ' ');
     }
     // ゴミの種類（自分で足した種類の名前・呼び方も見る）
@@ -1792,8 +1814,10 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 
     // 単位を書かずに数字だけのとき：単価が㎥の種類なら㎥、100以上ならkgとみなす
     if (!explicit && qty != null && type) {
-      if (priceInfo(state, disposer, type, target, grade).unit === '㎥') unit = 'm3';
-      else if (qty >= 100) qty = qty / 1000;
+      const pu0 = priceInfo(state, disposer, type, target, grade).unit;
+      if (pu0 === '㎥') unit = 'm3';
+      else if (PIECE_UNITS.includes(pu0)) unit = pu0;
+      else if (qty >= (pu0 === 'kg' ? 20 : 100)) qty = qty / 1000; // 単価がキロの物（ガラ以外の細かい物）は20以上ならキロ
     }
     const res = { type, qty, unit, date: isoOf(day), disposer, target, candidates, grade };
     res.missing = [!type && 'type', qty == null && 'qty', !target && 'case'].filter(Boolean);
@@ -1822,7 +1846,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function manifestFromRecord(r, state, by) {
     return {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'paper', no: '', date: r.date, type: r.type,
-      qty: String(Math.round(r.qty * 1000) / 1000), unit: r.unit === 'm3' ? '㎥' : 't', carrier: (state.settings || {}).defCarrier || '', disposer: r.disposer || '', grade: r.grade || '',
+      qty: String(Math.round(r.qty * 1000) / 1000), unit: r.unit === 'm3' ? '㎥' : PIECE_UNITS.includes(r.unit) ? r.unit : 't', carrier: (state.settings || {}).defCarrier || '', disposer: r.disposer || '', grade: r.grade || '',
       reg: '', b2: '', d: '', e: '', via: 'line', lineBy: by || '', lineAt: new Date().toISOString(),
     };
   }
@@ -1831,8 +1855,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 
   function recordReply(r, state) {
     const w = WT[r.type] || { name: r.type, unit: 't' };
-    const pi = priceInfo(state, r.disposer, r.type, r.target, r.grade), qu = r.unit === 'm3' ? '㎥' : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
-    const qtyTxt = qu === '㎥' ? `${r.qty}㎥` : pi.unit === 'kg' ? `${Math.round(r.qty * 1000)}kg` : `${r.qty}t`;
+    const pi = priceInfo(state, r.disposer, r.type, r.target, r.grade), qu = r.unit === 'm3' ? '㎥' : PIECE_UNITS.includes(r.unit) ? r.unit : 't', cost = costOf(r.qty, qu, pi.price, pi.unit);
+    const qtyTxt = qu === '㎥' || PIECE_UNITS.includes(qu) ? `${r.qty}${qu}` : pi.unit === 'kg' ? `${Math.round(r.qty * 1000)}kg` : `${r.qty}t`;
     const costTxt = !pi.price ? '単価未登録' : cost == null ? `単価が「円/${pi.unit}」なので計算できません（${pi.unit === '㎥' ? '㎥（立米）' : '重さ'}で送ってください）` : `¥${yen(cost)}（単価 ¥${yen(pi.price)}/${pi.unit}${pi.code ? '・元請ヒラヤマの単価' : ''}）`;
     const site = (state.settings && (state.settings.sites || []).find((x) => x.name === r.disposer)) ? '' : '（単価が未登録の処分場です）';
     const gs = r.grade ? [] : gradesFor(state, r.disposer, r.type, r.target);
@@ -1952,7 +1976,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     WASTE_TYPES, WT, setCustomTypes, plus3BizDays, manifestChecks, merge3,
     LEASE_MODES, lastOfMonth, addMonthsClamp, companyOf, closeOf, closeLabel, closeDate, segEnd, dayCount, mLabel, leaseCalc,
     caseName, collectAlerts, alertMessage,
-    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, gradesFor, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
+    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, variantOf, gradesFor, PIECE_UNITS, PRICE_UNITS, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
   };
   root.KJCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2478,7 +2502,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   const siteByName = (name) => (state.settings.sites || []).find((x) => x.name && x.name.trim() === String(name || '').trim());
   const sitePrice = (site, type) => { const v = site && site.prices ? site.prices[type] : ''; return v === '' || v == null ? null : num(v); };
   // 単価の出どころ（手入力していないとき）
-  const stdUnitOf = (type) => (state.settings.priceUnits || {})[type] || ((WT[type] || {}).unit === '㎥' ? '㎥' : 't');
+  const PIECES = KJCore.PIECE_UNITS, isPiece = (u) => PIECES.includes(u);
+  const stdUnitOf = (type) => (state.settings.priceUnits || {})[type] || (isPiece((WT[type] || {}).unit) ? WT[type].unit : (WT[type] || {}).unit === '㎥' ? '㎥' : 't');
   const siteUnitOf = (site, type) => (site && (site.units || {})[type]) || stdUnitOf(type);
   // その記録がどの現場のものか（元請で単価が変わる処分場があるため）
   const caseOfM = (m) => (m && m.caseId ? state.cases.find((c) => c.id === m.caseId) : state.cases.find((c) => (c.manifests || []).includes(m))) || null;
@@ -2493,11 +2518,11 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 
   const unitPriceOf = (m) => (m.price !== '' && m.price != null ? num(m.price) : defaultPriceOf(m).price);
   // 数量の単位（記録は t か ㎥）と、単価の単位（円/t・円/kg・円/㎥）
-  const qUnitOf = (m) => (m.unit === '㎥' || m.unit === 't' ? m.unit : ((WT[m.type] || {}).unit === '㎥' ? '㎥' : 't'));
+  const qUnitOf = (m) => (m.unit === '㎥' || m.unit === 't' || isPiece(m.unit) ? m.unit : isPiece((WT[m.type] || {}).unit) ? WT[m.type].unit : ((WT[m.type] || {}).unit === '㎥' ? '㎥' : 't'));
   const pUnitOf = (m) => defaultPriceOf(m).unit;
   const costOf = KJCore.costOf;
   const unitMismatch = (m) => num(m.qty) > 0 && costOf(1, qUnitOf(m), 1, pUnitOf(m)) == null;
-  const qtyText = (m) => { const q = num(m.qty); if (qUnitOf(m) === '㎥') return `${+q.toFixed(3)}㎥`; return pUnitOf(m) === 'kg' ? `${Math.round(q * 1000).toLocaleString('ja-JP')}kg` : `${+q.toFixed(3)}t`; };
+  const qtyText = (m) => { const q = num(m.qty); if (qUnitOf(m) === '㎥' || isPiece(qUnitOf(m))) return `${+q.toFixed(3)}${qUnitOf(m)}`; return pUnitOf(m) === 'kg' ? `${Math.round(q * 1000).toLocaleString('ja-JP')}kg` : `${+q.toFixed(3)}t`; };
   // 単価を比べるときは t あたりにそろえる（㎥ は ㎥ どうしだけ）
   const perBase = (p, u) => (u === 'kg' ? p * 1000 : p);
   // その種類で一番安い処分場
@@ -2525,7 +2550,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     return { ym: isoOf(end).slice(0, 7), from, to: end, close, label: `${end.getMonth() + 1}月分`, registered: !!site };
   }
   // 1回の搬出で100t以上はまずない → kg で入れた可能性が高い
-  const tooHeavy = (m) => qUnitOf(m) !== '㎥' && num(m.qty) >= 100;
+  const tooHeavy = (m) => qUnitOf(m) === 't' && num(m.qty) >= 100;
   const fixKgHtml = (m) => (tooHeavy(m) ? `<span class="chip late">⚠ ${m.qty}tは多すぎます</span><button type="button" class="btn small" data-fixkg="${m.id}">${Math.round(num(m.qty)) / 1000}tに直す（kgで入れた場合）</button>` : '');
   const mcostHtml = (m) => {
     if (!(num(m.qty) > 0)) return '';
@@ -2573,10 +2598,11 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   // 数量の合計（t と ㎥ は分けて表示。単価がkgの種類はkgで表示）
   function sumText(list) {
     const t = list.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0), v = list.filter((m) => qUnitOf(m) === '㎥').reduce((a, m) => a + num(m.qty), 0);
-    const kg = list.length && list.every((m) => qUnitOf(m) === '㎥' || pUnitOf(m) === 'kg');
+    const kg = list.length && list.every((m) => qUnitOf(m) !== 't' || pUnitOf(m) === 'kg');
     const parts = [];
     if (t) parts.push(kg ? `${Math.round(t * 1000).toLocaleString('ja-JP')}kg` : `${+t.toFixed(2)}t`);
     if (v) parts.push(`${+v.toFixed(2)}㎥`);
+    PIECES.forEach((u) => { const n = list.filter((m) => qUnitOf(m) === u).reduce((a, m) => a + num(m.qty), 0); if (n) parts.push(`${+n.toFixed(2)}${u}`); });
     return parts.join('＋') || '0';
   }
   function dispSummary(c) {
@@ -2606,7 +2632,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
           <label>種類<select data-f="kind"><option value="paper" ${m.kind !== 'electronic' ? 'selected' : ''}>紙</option><option value="electronic" ${m.kind === 'electronic' ? 'selected' : ''}>電子（JWNET）</option></select></label>
           <label>交付番号<input data-f="no" value="${esc(m.no)}" placeholder="例 1234567890"></label>
           <label>交付日（搬出日）<input data-f="date" type="date" value="${esc(m.date)}"></label>
-          <label>数量<span class="qty-unit"><input data-f="qty" type="number" min="0" step="0.001" inputmode="decimal" value="${esc(m.qty)}" placeholder="${esc(m.hint || '')}"><select data-f="unit" aria-label="数量の単位"><option value="t" ${qUnitOf(m) === 't' ? 'selected' : ''}>t</option><option value="㎥" ${qUnitOf(m) === '㎥' ? 'selected' : ''}>㎥</option></select></span></label>
+          <label>数量<span class="qty-unit"><input data-f="qty" type="number" min="0" step="0.001" inputmode="decimal" value="${esc(m.qty)}" placeholder="${esc(m.hint || '')}"><select data-f="unit" aria-label="数量の単位"><option value="t" ${qUnitOf(m) === 't' ? 'selected' : ''}>t</option><option value="㎥" ${qUnitOf(m) === '㎥' ? 'selected' : ''}>㎥</option>${PIECES.filter((u) => u === qUnitOf(m) || u === pUnitOf(m)).map((u) => `<option value="${u}" ${qUnitOf(m) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label>
           <label>処分単価（円/${pUnitOf(m)}）<input data-f="price" type="number" min="0" value="${esc(m.price ?? '')}" placeholder="${esc(defaultPriceOf(m).label)} ${yen(defaultPriceOf(m).price)}"></label>
           <label>収集運搬業者<input data-f="carrier" list="carrierList" value="${esc(m.carrier)}"></label>
           <label>処分業者<input data-f="disposer" list="disposerList" value="${esc(m.disposer)}"></label>
@@ -2716,7 +2742,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function renderDispTop(c) {
     const box = $('#dispTop'); if (!box) return;
     if (dispView === 'simple') {
-      const d = dispSummary(c), tt = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
+      const d = dispSummary(c), tt = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0);
       box.innerHTML = `<div class="total-card"><div><div class="lab">この現場の処分</div><div class="big">${Math.round(tt * 100) / 100}t</div></div><div class="r"><div class="lab">処分代</div><div class="big">¥${yen(d.total)}</div></div></div>
         <button type="button" class="link more" data-dview="case">種類ごと・今月の全現場を見る ›</button>`;
       return;
@@ -2726,7 +2752,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       const ym = todayIso().slice(0, 7);
       const rows = state.cases.map((x) => {
         const ms = manifestsOf(x).filter((m) => num(m.qty) > 0 && String(m.date || '').slice(0, 7) === ym);
-        const t = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
+        const t = ms.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0);
         return { x, n: ms.length, t, cost: ms.reduce((a, m) => a + dispOf(m), 0) };
       }).filter((r) => r.n).sort((a, b) => b.cost - a.cost);
       const tt = rows.reduce((a, r) => a + r.t, 0), tc = rows.reduce((a, r) => a + r.cost, 0), tn = rows.reduce((a, r) => a + r.n, 0);
@@ -2739,7 +2765,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       return;
     }
     const d = dispSummary(c), list = manifestsOf(c).filter((m) => num(m.qty) > 0);
-    const tt = list.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
+    const tt = list.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0);
     const types = WASTE_TYPES.filter((w) => d.by[w.id]); // 捨てた種類だけ
     // 見込みは「コンクリートガラ」が無筋・有筋の合計なので、見込みとの比較はまとめて行う
     const est = (id) => (id === 'concreteR' ? 0 : estimateFor(c, id) || 0);
@@ -3197,7 +3223,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   }
   const monthDisp = (c, ym) => {
     const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && String(m.date || '').slice(0, 7) === ym);
-    return { t: ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0), cost: ms.reduce((a, m) => a + dispOf(m), 0), n: ms.length };
+    return { t: ms.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0), cost: ms.reduce((a, m) => a + dispOf(m), 0), n: ms.length };
   };
   const tTxt = (t) => `${Math.round(t * 10) / 10}t`;
   let alertsOpen = false;
@@ -3311,13 +3337,13 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     return out.slice(0, 8);
   }
   function recQtys(type, unit) {
-    const out = [], vol = unit === '㎥';
+    const out = [], vol = unit === '㎥' || isPiece(unit);
     allMs().slice().reverse().forEach((m) => {
-      if (m.type !== type || (qUnitOf(m) === '㎥') !== vol) return;
+      if (m.type !== type || (vol ? qUnitOf(m) !== unit : qUnitOf(m) !== 't')) return;
       let q = num(m.qty); if (!(q > 0) || (!vol && q >= 100)) return;
       if (unit === 'kg') q = Math.round(q * 1000); if (!out.includes(q)) out.push(q);
     });
-    (unit === 'kg' ? [100, 200, 300, 500] : [2, 3, 4, 1]).forEach((q) => { if (out.length < 4 && !out.includes(q)) out.push(q); });
+    (unit === 'kg' ? [100, 200, 300, 500] : isPiece(unit) ? [1, 2, 4, 10] : [2, 3, 4, 1]).forEach((q) => { if (out.length < 4 && !out.includes(q)) out.push(q); });
     return out.slice(0, 4).sort((a, b) => a - b);
   }
   function openRec(caseId) {
@@ -3340,8 +3366,8 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const disp = recDisposers();
     // 単位：その種類（処分場）の単価が kg なら kg、㎥ なら ㎥ で入れる
     const pu = defaultPriceOf({ type: R.type, disposer: R.disposer, caseId: R.caseId, grade: R.grade }).unit;
-    const units = pu === '㎥' ? ['㎥'] : ['t', 'kg'];
-    if (R.unitAuto || !units.includes(R.unit)) R.unit = pu === '㎥' ? '㎥' : pu === 'kg' ? 'kg' : 't';
+    const units = pu === '㎥' || isPiece(pu) ? [pu] : ['t', 'kg'];
+    if (R.unitAuto || !units.includes(R.unit)) R.unit = pu === '㎥' || isPiece(pu) ? pu : pu === 'kg' ? 'kg' : 't';
     const qtys = recQtys(R.type, R.unit);
     const dateIs = R.date === todayIso() ? 'today' : R.date === ymdShift(-1) ? 'yday' : 'other';
     $('#recBody').innerHTML = `
@@ -3352,7 +3378,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
         ${t.rest.length ? `<button type="button" class="cbtn more" data-rmore>${R.more ? '少なく表示' : '＋ ほかの種類'}</button>` : ''}</div>
         ${(() => { const gs = gradesOf({ type: R.type, disposer: R.disposer, caseId: R.caseId }); if (!gs.includes(R.grade)) R.grade = '';
           return gs.length > 1 ? `<div class="grade-row"><span class="sub">ランク</span><div class="choice">${chipBtn('rgrade', '-', 'いつもの', !R.grade)}${gs.map((g) => chipBtn('rgrade', g, g, R.grade === g)).join('')}</div></div>` : ''; })()}</div>
-      <div class="field"><div class="flabel"><i>3</i>${R.unit === '㎥' ? '量（立米）は？' : '重さは？'}<small class="unit-note">単価 ¥${yen(defaultPriceOf({ type: R.type, disposer: R.disposer, caseId: R.caseId, grade: R.grade }).price)}/${pu}</small></div>
+      <div class="field"><div class="flabel"><i>3</i>${R.unit === '㎥' ? '量（立米）は？' : isPiece(R.unit) ? '数は？' : '重さは？'}<small class="unit-note">単価 ¥${yen(defaultPriceOf({ type: R.type, disposer: R.disposer, caseId: R.caseId, grade: R.grade }).price)}/${pu}</small></div>
         <div class="qty-row"><input id="recQty" class="qty-in" type="number" inputmode="decimal" min="0" step="0.001" placeholder="0" value="${esc(R.qty)}" aria-label="数量">
           <div class="unit ${units.length === 1 ? 'one' : ''}">${units.map((u) => `<button type="button" data-runit="${u}" class="${R.unit === u ? 'on' : ''}">${u}</button>`).join('')}</div></div>
         <div class="choice">${qtys.map((q) => chipBtn('rqty', q, `${q.toLocaleString('ja-JP')}${R.unit}`, String(q) === String(R.qty))).join('')}</div></div>
@@ -3366,13 +3392,13 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     recUpdate();
   }
   // 入れた数量 → 記録する数量（t か ㎥）
-  function recQty() { const q = num(R.qty); return R.unit === '㎥' ? { q, qu: '㎥' } : { q: R.unit === 'kg' ? q / 1000 : q, qu: 't' }; }
+  function recQty() { const q = num(R.qty); return R.unit === '㎥' || isPiece(R.unit) ? { q, qu: R.unit } : { q: R.unit === 'kg' ? q / 1000 : q, qu: 't' }; }
   function recUpdate() {
     const { q, qu } = recQty(), w = WT[R.type] || {};
     const d = defaultPriceOf({ type: R.type, disposer: R.disposer, caseId: R.caseId, grade: R.grade }), cost = costOf(q, qu, d.price, d.unit);
     $('#recPreview').innerHTML = q > 0 ? `${esc(caseName(state.cases.find((c) => c.id === R.caseId) || cur()))}・${esc(R.disposer || '処分場なし')}${d.price && cost != null ? `<span>処分代の目安 <b>¥${yen(Math.round(cost))}</b></span>` : ''}` : `<span class="mut">${R.unit === '㎥' ? '量' : '重さ'}を入れると、処分代の目安が出ます</span>`;
     const b = $('#recSubmit'); b.disabled = !(q > 0);
-    b.textContent = q > 0 ? `${w.name || ''}${R.grade ? ' ' + R.grade : ''} ${num(R.qty).toLocaleString('ja-JP')}${R.unit} を記録する` : `${R.unit === '㎥' ? '量' : '重さ'}を入れてください`;
+    b.textContent = q > 0 ? `${w.name || ''}${R.grade ? ' ' + R.grade : ''} ${num(R.qty).toLocaleString('ja-JP')}${R.unit} を記録する` : `${R.unit === '㎥' ? '量' : isPiece(R.unit) ? '数' : '重さ'}を入れてください`;
   }
   $('#recSheet').addEventListener('click', (e) => {
     if (e.target.id === 'recSheet' || e.target.closest('[data-close]')) { closeRec(); return; }
@@ -3465,7 +3491,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   function monthData(ym) {
     const rows = state.cases.map((c) => {
       const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && String(m.date || '').slice(0, 7) === ym);
-      const disp = ms.reduce((a, m) => a + dispOf(m), 0), t = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
+      const disp = ms.reduce((a, m) => a + dispOf(m), 0), t = ms.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0);
       const exp = expensesOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + num(x.amount), 0);
       const lease = leaseShares(c).reduce((a, x) => a + (x.months[ym] || 0), 0);
       const labor = Math.round(laborDays(c).filter((x) => x.date.slice(0, 7) === ym).reduce((a, x) => a + x.amt, 0));
@@ -3571,7 +3597,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const est = salesOf(c), disp = dispSummary(c).total, ex = expenseSummary(c).total, ls = leaseSummary(c).total, lb = laborSummary(c).total;
     const spent = Math.round(disp + ex + ls + lb), remain = est - spent, pct = est ? Math.min(100, Math.round(spent / est * 100)) : 0;
     const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m)), last = ms.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const tt = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
+    const tt = ms.filter((m) => qUnitOf(m) === 't').reduce((a, m) => a + num(m.qty), 0);
     const map = c.siteAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.siteAddress)}` : '';
     box.innerHTML = `
       <div class="stat3">${[['plan', 'これから'], ['live', '工事中'], ['done', '完了']].map(([v, l]) => `<button type="button" data-st="${v}" class="${k === v ? 'on ' + v : ''}">${l}</button>`).join('')}</div>
@@ -4287,7 +4313,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
           <label class="pname">LINEでの呼び方（カンマ区切り）<input data-sf="alias" value="${esc(st.alias || '')}" placeholder="例：ヒラヤマ, 平山"></label>
           <label>締め日<select data-sf="close">${['末'].concat(Array.from({ length: 28 }, (_, i) => String(i + 1))).map((x) => `<option value="${x}" ${String(st.close ?? '末') === x ? 'selected' : ''}>${closeLabel(x)}締め</option>`).join('')}</select></label>
           <button type="button" class="btn ghost small" data-sdel="${st.id}">削除</button></div>
-        <div class="disp-grid">${WASTE_TYPES.map((w) => `<label>${esc(w.name)}<span class="qty-unit"><input type="number" min="0" inputmode="decimal" data-sp="${w.id}" value="${esc(st.prices?.[w.id] ?? '')}" placeholder="標準 ${yen(dispPrice(w.id))}/${stdUnitOf(w.id)}"><select data-su="${w.id}" aria-label="単位">${['t', 'kg', '㎥'].map((u) => `<option value="${u}" ${siteUnitOf(st, w.id) === u ? 'selected' : ''}>円/${u}</option>`).join('')}</select></span></label>`).join('')}</div>
+        <div class="disp-grid">${WASTE_TYPES.map((w) => `<label>${esc(w.name)}<span class="qty-unit"><input type="number" min="0" inputmode="decimal" data-sp="${w.id}" value="${esc(st.prices?.[w.id] ?? '')}" placeholder="標準 ${yen(dispPrice(w.id))}/${stdUnitOf(w.id)}"><select data-su="${w.id}" aria-label="単位">${KJCore.PRICE_UNITS.map((u) => `<option value="${u}" ${siteUnitOf(st, w.id) === u ? 'selected' : ''}>円/${u}</option>`).join('')}</select></span></label>`).join('')}</div>
         ${sheetHtml(st, '')}${codeHtml(st)}
       </div>`).join('') || '<p class="empty">登録された処分場はありません。</p>';
     renderSiteCompare();
@@ -4307,7 +4333,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const uOf = (t) => (set === 'code' ? (src.units || {})[t] || siteUnitOf(st, t) : siteUnitOf(st, t));
     const key = st.id + (set ? ':' + set : '');
     const body = rows.map((r, i) => {
-      const t = sheetType(r), ok = t && WT[t] && ['t', 'kg', '㎥'].includes(r.u);
+      const t = sheetType(r), ok = t && WT[t] && KJCore.PRICE_UNITS.includes(r.u);
       const inUse = ok && sitePrice(src, t) === num(r.p) && uOf(t) === r.u;
       const btn = !ok ? '' : inUse ? '<span class="chip ok">使用中</span>' : `<button type="button" class="btn ghost small" data-suse="${set}:${i}" aria-label="${esc(WT[t].name)}の単価に使う">使う</button>`;
       return `<tr class="${inUse ? 'sh-use' : ''}"><td>${esc(r.n)}${r.s ? ` <b class="sh-s">${esc(r.s)}</b>` : ''}</td><td class="num">¥${yen(r.p)}<small>/${esc(r.u)}</small></td><td>${btn}</td></tr>`;
@@ -4455,7 +4481,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
         </div>
         <div class="tr-bot">
           <span class="legal">${esc(w.legal)}</span>
-          <label class="tr-price"><span>¥</span><input type="number" min="0" inputmode="decimal" data-disp="${w.id}" value="${esc(dp[w.id] ?? '')}" placeholder="単価"><span>/</span><select data-punit="${w.id}" aria-label="${esc(w.name)}の単価の単位">${['t', 'kg', '㎥'].map((u) => `<option value="${u}" ${stdUnitOf(w.id) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+          <label class="tr-price"><span>¥</span><input type="number" min="0" inputmode="decimal" data-disp="${w.id}" value="${esc(dp[w.id] ?? '')}" placeholder="単価"><span>/</span><select data-punit="${w.id}" aria-label="${esc(w.name)}の単価の単位">${KJCore.PRICE_UNITS.map((u) => `<option value="${u}" ${stdUnitOf(w.id) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
         </div>
         ${w.custom ? `<label class="tr-alias">LINEでの呼び方<input data-calias="${w.id}" value="${esc(w.alias || '')}" placeholder="例 タイヤ、古タイヤ（なくてもOK）"></label>` : ''}
       </li>`;
