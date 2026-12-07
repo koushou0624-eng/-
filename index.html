@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261207">
 </head>
 <body>
 <!-- オープニング動画 -->
@@ -487,14 +487,19 @@
 
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="core.js"></script>
-<script src="xlsx.js"></script>
-<script src="app.js"></script>
-<script src="cloud.js"></script>
-<script src="pdf.js"></script>
+<script src="core.js?v=20261207"></script>
+<script src="xlsx.js?v=20261207"></script>
+<script src="app.js?v=20261207"></script>
+<script src="cloud.js?v=20261207"></script>
+<script src="pdf.js?v=20261207"></script>
 <script>
   // 電波がなくても開けるように（https のときだけ）
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // 新しい版に入れ替わったら1回だけ読み直す（古い画面のまま動かないように）
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  }
 </script>
 </body>
 </html>

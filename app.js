@@ -1405,10 +1405,13 @@
     setTimeout(() => $('#cqName').focus(), 60);
   }
   const closeCaseSheet = () => { $('#caseSheet').hidden = true; document.body.classList.remove('sheet-open'); };
+  // 税抜／税込の切り替え（ボタンに直接つける）
+  document.querySelectorAll('#cqTax button').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('#cqTax button').forEach((x) => x.classList.toggle('on', x === t));
+  }));
   $('#caseSheet').addEventListener('click', (e) => {
     if (e.target.id === 'caseSheet' || e.target.closest('[data-close]')) { closeCaseSheet(); return; }
     const b = e.target.closest('#cqStruct button'); if (b) document.querySelectorAll('#cqStruct button').forEach((x) => x.classList.toggle('on', x === b));
-    const t = e.target.closest('#cqTax button'); if (t) document.querySelectorAll('#cqTax button').forEach((x) => x.classList.toggle('on', x === t));
   });
   $('#caseQuick').addEventListener('submit', (e) => {
     e.preventDefault();

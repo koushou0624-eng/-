@@ -1,7 +1,7 @@
 // カイタイ事務：電波がなくても開けるように、画面のファイルをスマホに残しておく
 // ・画面のファイル（同じサイトのもの）：まずネットから新しいものを取り、取れなければ残しておいたものを使う
 // ・Supabase（データの送受信）や LINE などは通さない（アプリ側で、つながったら送る）
-const CACHE = 'kaitai-jimu-v1';
+const CACHE = 'kaitai-jimu-v2';
 const CORE = ['./', './index.html', './style.css', './core.js', './xlsx.js', './app.js', './cloud.js', './pdf.js', './config.js', './intro.js', './manifest.json',
   './vendor/supabase-2.45.4.js', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
@@ -21,7 +21,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { c.put(req, res.clone()); return res; }))));
     return;
   }
-  e.respondWith(fetch(req).then((res) => {
+  // cache: 'no-cache' … ブラウザの古い控えを使わず、毎回サーバーに新しいか確かめる
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
