@@ -996,6 +996,56 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .pbar.neg i { background: var(--bad, #c62828); }
 .mon-break .mr-total.on { color: var(--ink); font-weight: 700; }
 
+/* ===== 売上（1年） ===== */
+.hero-sales { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 10px; padding: 10px 12px; min-height: 44px; border-radius: 12px; background: rgba(255,255,255,.12); font-size: 14px; font-weight: 700; cursor: pointer; }
+.mon-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.link-btn { border: 0; background: none; color: var(--accent, var(--brand)); font: inherit; font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 4px; cursor: pointer; }
+.sales-chart h2, .sales-chart .sc-head { margin: 0; }
+.sc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px !important; }
+.sc-unit { font-size: 12px; color: var(--muted); }
+.sc-plot { position: relative; height: 180px; margin: 18px 0 0 46px; }
+.sc-grid { position: absolute; inset: 0; pointer-events: none; }
+.sc-tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.sc-tick span { position: absolute; right: calc(100% + 6px); top: -8px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); align-items: end; }
+.sc-col { position: relative; height: 100%; border: 0; background: none; padding: 0 2px; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+.sc-col i { display: block; width: 100%; max-width: 22px; background: var(--brand); border-radius: 4px 4px 0 0; opacity: .55; }
+.sc-col.on i { opacity: 1; }
+.sc-col.future i { opacity: .25; background: repeating-linear-gradient(135deg, var(--brand) 0 3px, transparent 3px 6px); border: 1.5px solid var(--brand); border-bottom: 0; box-sizing: border-box; }
+.sc-col.future.on i { opacity: .7; }
+.sc-col em { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-col:first-child em { left: 0; transform: none; } .sc-col:last-child em { left: auto; right: 0; transform: none; }
+.sc-axis { display: grid; grid-template-columns: repeat(12, 1fr); margin: 4px 0 0 46px; border-top: 1.5px solid var(--muted); padding-top: 4px; }
+.sc-axis span { text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sc-axis span.now { color: var(--ink); font-weight: 700; }
+.sc-note { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+.sc-sel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 12px; background: var(--soft); border-radius: 12px; font-size: 13px; }
+.sc-sel > b { font-size: 16px; }
+.sc-sel span b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.sc-sel .link-btn { margin-left: auto; min-height: 36px; }
+.minus { color: var(--bad); }
+.sales-t { width: 100%; }
+.sales-t tr { cursor: pointer; }
+.sales-t tr.future td { color: var(--muted); }
+.sales-t tr.on td { background: var(--soft); font-weight: 700; }
+.sales-t tr.sum td { font-weight: 700; border-top: 2px solid var(--ink); }
+.card h2 small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.sales-open { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 8px; }
+.sales-open b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.sales-open span { color: var(--muted); font-size: 13px; }
+.prime-bars { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.prime-bars li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: baseline; }
+.prime-bars .pb-name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.prime-bars .pb-name small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.prime-bars b { font-variant-numeric: tabular-nums; }
+.prime-bars .pbar { grid-column: 1 / -1; height: 8px; }
+.sales-t th:not(:first-child) { text-align: right; }
+.hero-grid > div { padding: 10px 8px; }
+.hero-grid b { font-size: 16px; overflow-wrap: anywhere; line-height: 1.25; }
+.hero-grid { grid-template-columns: 1.3fr 1fr 1fr; }
+.hero-grid > div { align-content: start; }
+.hero-grid b { font-size: 15px; letter-spacing: -.01em; }
+
 .case-switch select{color:#1d232b;background:#fff}
 .paper th{color:#000}
 .disclaimer{background:var(--soft);color:var(--muted);font-size:13px;padding:8px 12px;border-radius:6px;margin:0 0 12px}
@@ -1023,6 +1073,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   <button data-tab="quotes">見積</button>
   <button data-tab="summary">まとめ</button>
   <button data-tab="monthly">月ごとのお金</button>
+  <button data-tab="sales">売上</button>
   <button data-tab="input" class="active">① 案件入力</button>
   <button data-tab="schedule">② 期限・チェック</button>
   <button data-tab="estimate">③ 見積書</button>
@@ -1252,6 +1303,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
   <section id="tab-home" class="tab no-print"><div id="homeOut"></div></section>
   <section id="tab-summary" class="tab no-print"><div id="summaryOut"></div></section>
   <section id="tab-monthly" class="tab no-print"><div id="monthlyOut"></div></section>
+  <section id="tab-sales" class="tab no-print"><div id="salesOut"></div></section>
   <section id="tab-linelog" class="tab no-print"><div id="lineLogOut"></div></section>
   <section id="tab-quotes" class="tab no-print"><div id="quotesOut"></div></section>
   <section id="tab-profit" class="tab no-print"><div id="profitOut"></div></section>
@@ -3191,7 +3243,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     KJCore.setCustomTypes(state.settings.customTypes);
     const te = $('#typeEditor'); const ae = document.activeElement; if (te && !te.dataset.keep && !(te.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox')) renderTypeEditor();
     const c = cur(), s = state.settings;
-    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); if (curSec === 'quote') renderQuotes(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
+    renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); renderSales(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); if (curSec === 'quote') renderQuotes(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
     if ($('#tab-photos').classList.contains('active')) renderPhotos(c, true);
   }
 
@@ -3209,7 +3261,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     lastTab[sec] = b.dataset.tab;
     try { localStorage.setItem('kaitai-jimu-nav', JSON.stringify({ sec, lastTab })); } catch (_) { /* noop */ }
     if (b.dataset.tab === 'home') renderHome();
-    if (b.dataset.tab === 'linelog') renderLineLog(); if (b.dataset.tab === 'monthly') renderMonthly();
+    if (b.dataset.tab === 'linelog') renderLineLog(); if (b.dataset.tab === 'monthly') renderMonthly(); if (b.dataset.tab === 'sales') renderSales();
     if (b.dataset.tab === 'photos') renderPhotos(cur());
     renderSiteHead();
     window.scrollTo(0, 0);
@@ -3226,13 +3278,13 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     info: { label: '情報', tabs: ['input', 'schedule'], hidden: true },
   };
   const SECTIONS = {
-    home: ['home', 'monthly'],
+    home: ['home', 'monthly', 'sales'],
     quote: ['quotes'],
     site: [].concat(...Object.values(GROUPS).map((g) => g.tabs)),
     line: ['linelog'],
     settings: ['settings'],
   };
-  const TAB_LABELS = { photos: '写真', quotes: '見積', labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
+  const TAB_LABELS = { sales: '売上', photos: '写真', quotes: '見積', labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
   const secOf = (tab) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(tab)) || 'home';
   const groupOf = (tab) => Object.keys(GROUPS).find((g) => GROUPS[g].tabs.includes(tab));
   let curSec = 'home';
@@ -3404,6 +3456,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
         <div class="hero-top"><span class="hero-hello">${hello}</span><span class="hero-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）</span></div>
         <button type="button" class="hero-main" data-act="monthly"><span class="hero-lab">${now.getMonth() + 1}月の利益</span><b class="hero-big">${md0.profit < 0 ? '−' : ''}¥${yen(Math.abs(md0.profit))}</b><span class="hero-link">現場ごとに見る ›</span></button>
         <div class="hero-grid"><div><span>売上（税抜）</span><b>¥${yen(md0.sales)}</b></div><div><span>かかったお金</span><b>¥${yen(md0.total)}</b></div><div><span>処分代</span><b>¥${yen(allY)}</b><small>${tTxt(allT)}</small></div></div>
+        <button type="button" class="hero-sales" data-act="sales"><span>📈 今年の売上をまとめて見る</span><span>›</span></button>
       </section>
       ${alerts.length ? `<button type="button" class="alert-pill" data-alerts><span>⚠ 注意が ${alerts.length}件 あります</span><span>${alertsOpen ? '閉じる' : '見る ›'}</span></button>
         ${alertsOpen ? `<ul class="alert-list">${alerts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="ok-line">✓ 今日の注意はありません</p>'}
@@ -3447,6 +3500,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const act = e.target.closest('[data-act]'); if (!act) return;
     if (act.dataset.act === 'newcase') openCaseSheet();
     if (act.dataset.act === 'monthly') { monthlyYm = todayIso().slice(0, 7); go('monthly'); }
+    if (act.dataset.act === 'sales') { salesYear = Number(todayIso().slice(0, 4)); salesSel = todayIso().slice(0, 7); go('sales'); }
     if (act.dataset.act === 'record') {
       const live = sitesOnly().filter((c) => caseStatus(c)[0] === 'live');
       openRec((live.find((c) => c.id === state.currentId) || live[0] || cur()).id);
@@ -3684,7 +3738,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const max = Math.max(1, ...rows.map((r) => Math.abs(r[monthlyKey])));
     const sy = (v) => `${v < 0 ? '−' : ''}¥${yen(Math.abs(v))}`;
     box.innerHTML = `
-      <button type="button" class="back" data-mgo="home">‹ ホーム</button>
+      <div class="mon-top"><button type="button" class="back" data-mgo="home">‹ ホーム</button><button type="button" class="link-btn" data-mgo="sales">1年の売上 ›</button></div>
       <div class="mon-nav">
         <button type="button" class="mon-arrow" data-mym="${months[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="前の月">‹</button>
         <h1 class="mon-title">${y}年${mo}月<small>の利益（現場ごと）</small></h1>
@@ -3711,7 +3765,90 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     if ((b = e.target.closest('[data-mym]'))) { if (b.dataset.mym) { monthlyYm = b.dataset.mym; renderMonthly(); } return; }
     if ((b = e.target.closest('[data-mkey]'))) { monthlyKey = b.dataset.mkey; renderMonthly(); return; }
     if ((b = e.target.closest('[data-mopen]'))) { openCase(b.dataset.mopen, 'summary'); return; }
-    if (e.target.closest('[data-mgo]')) go('home');
+    if ((b = e.target.closest('[data-mgo]'))) { if (b.dataset.mgo === 'sales') { salesYear = Number(monthlyYm.slice(0, 4)); salesSel = monthlyYm; } go(b.dataset.mgo); }
+  });
+
+  // ---------- 売上（1年を一目で） ----------
+  let salesYear = null, salesSel = null;
+  function renderSales() {
+    const box = $('#salesOut'); if (!box || curSec !== 'home' || !$('#tab-sales').classList.contains('active')) return;
+    const thisY = Number(todayIso().slice(0, 4)), nowYm = todayIso().slice(0, 7);
+    const years = new Set([thisY]);
+    monthsWithData().forEach((m) => years.add(Number(m.slice(0, 4))));
+    state.cases.forEach((c) => { const m = salesMonth(c); if (m) years.add(Number(m.slice(0, 4))); });
+    const ys = [...years].sort(); if (!salesYear || !ys.includes(salesYear)) salesYear = thisY;
+    const yi = ys.indexOf(salesYear);
+    const months = Array.from({ length: 12 }, (_, i) => `${salesYear}-${String(i + 1).padStart(2, '0')}`);
+    const md = months.map((ym) => { const d = monthData(ym); return { ym, sales: d.sales, cost: d.total, profit: d.profit, future: ym > nowYm, n: d.rows.filter((r) => r.sales).length }; });
+    if (!salesSel || !months.includes(salesSel)) salesSel = months.includes(nowYm) ? nowYm : months[11];
+    const sum = (k, f = () => true) => md.filter(f).reduce((a, x) => a + x[k], 0);
+    const ySales = sum('sales'), yCost = sum('cost'), yProfit = sum('profit');
+    const doneSales = sum('sales', (x) => !x.future), planSales = ySales - doneSales;
+    const rate = ySales ? Math.round(yProfit / ySales * 1000) / 10 : null;
+    const sy = (v) => `${v < 0 ? '−' : ''}¥${yen(Math.abs(v))}`;
+    const man = (v) => (Math.abs(v) >= 10000 ? `${(v / 10000).toLocaleString('ja-JP', { maximumFractionDigits: v >= 1e6 ? 0 : 1, useGrouping: false })}万` : yen(v));
+    // 棒グラフ（売上だけ・1色）。目盛りは0からキリのいい数まで
+    const maxV = Math.max(...md.map((x) => x.sales), 0);
+    const step = (() => { if (!maxV) return 1; const raw = maxV / 3, p10 = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k >= raw); })();
+    const top = maxV ? step * Math.ceil(maxV / step) : 1;
+    const ticks = maxV ? [0, 1, 2, 3].map((i) => i * step).filter((v) => v <= top) : [0];
+    const maxM = md.reduce((a, x) => (x.sales > a.sales ? x : a), md[0]);
+    const sel = md.find((x) => x.ym === salesSel);
+    // これから入る売上：まだ終わっていない（終わる日が今日より後 or 未入力）の請負
+    const open = state.cases.filter((c) => hasContract(c) && !c.quote && (!c.endDate || c.endDate >= todayIso()));
+    const openSum = open.reduce((a, c) => a + salesOf(c), 0);
+    const byPrime = {}; open.forEach((c) => { const k = (c.prime || '').trim() || '元請なし（直接）'; (byPrime[k] = byPrime[k] || { n: 0, v: 0 }); byPrime[k].n++; byPrime[k].v += salesOf(c); });
+    const primes = Object.entries(byPrime).sort((a, b) => b[1].v - a[1].v);
+    const pMax = Math.max(1, ...primes.map(([, x]) => x.v));
+    const noEnd = open.filter((c) => !c.endDate).length;
+    box.innerHTML = `
+      <button type="button" class="back" data-sgo="home">‹ ホーム</button>
+      <div class="mon-nav">
+        <button type="button" class="mon-arrow" data-sy="${ys[yi - 1] || ''}" ${yi > 0 ? '' : 'disabled'} aria-label="前の年">‹</button>
+        <h1 class="mon-title">${salesYear}年<small>の売上</small></h1>
+        <button type="button" class="mon-arrow" data-sy="${ys[yi + 1] || ''}" ${yi < ys.length - 1 ? '' : 'disabled'} aria-label="次の年">›</button>
+      </div>
+      <section class="mon-sum">
+        <div class="ms-total"><span>1年の売上（税抜）</span><b>¥${yen(ySales)}</b></div>
+        <div class="ms-grid"><div><span>利益</span><b>${sy(yProfit)}</b><small>${rate === null ? '' : `利益率 ${rate}%`}</small></div><div><span>かかったお金</span><b>¥${yen(yCost)}</b></div>${planSales ? `<div><span>うち、これから終わる現場</span><b>¥${yen(planSales)}</b></div>` : ''}</div>
+      </section>
+      <section class="card sales-chart">
+        <div class="sc-head"><h2>月ごとの売上</h2><span class="sc-unit">税抜・円</span></div>
+        <div class="sc-plot" role="img" aria-label="${salesYear}年の月ごとの売上。いちばん多いのは${Number(maxM.ym.slice(5))}月の${yen(maxM.sales)}円">
+          <div class="sc-grid">${ticks.slice().reverse().map((v) => `<div class="sc-tick" style="bottom:${v / top * 100}%"><span>${v ? man(v) : '0'}</span></div>`).join('')}</div>
+          <div class="sc-bars">${md.map((x) => `<button type="button" class="sc-col ${x.ym === salesSel ? 'on' : ''} ${x.future ? 'future' : ''}" data-sm="${x.ym}" aria-label="${Number(x.ym.slice(5))}月 売上${yen(x.sales)}円">
+            ${x.sales && (x === maxM || x.ym === salesSel) ? `<em style="bottom:calc(${x.sales / top * 100}% + 4px)">${man(x.sales)}</em>` : ''}
+            <i style="height:${x.sales ? Math.max(2, x.sales / top * 100) : 0}%"></i></button>`).join('')}</div>
+        </div>
+        <div class="sc-axis">${md.map((x) => `<span class="${x.ym === nowYm ? 'now' : ''}">${Number(x.ym.slice(5))}</span>`).join('')}</div>
+        <p class="sc-note">${md.some((x) => x.future && x.sales) ? '薄い棒はこれから終わる現場（予定）。' : ''}棒を押すとその月が出ます。</p>
+        <div class="sc-sel">
+          <b>${Number(sel.ym.slice(5))}月</b>
+          <span>売上 <b>¥${yen(sel.sales)}</b></span><span>かかった <b>¥${yen(sel.cost)}</b></span><span>利益 <b class="${sel.profit < 0 ? 'minus' : ''}">${sy(sel.profit)}</b></span>
+          <button type="button" class="link-btn" data-smopen="${sel.ym}">この月の現場を見る ›</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>月ごとの表</h2>
+        <table class="sheet-t sales-t"><thead><tr><th>月</th><th>売上</th><th>かかった</th><th>利益</th></tr></thead><tbody>
+          ${md.map((x) => `<tr class="${x.future ? 'future' : ''} ${x.ym === salesSel ? 'on' : ''}" data-sm="${x.ym}"><td>${Number(x.ym.slice(5))}月</td><td class="num">${x.sales ? yen(x.sales) : '−'}</td><td class="num">${x.cost ? yen(x.cost) : '−'}</td><td class="num ${x.profit < 0 ? 'minus' : ''}">${x.sales || x.cost ? sy(x.profit).replace('¥', '') : '−'}</td></tr>`).join('')}
+          <tr class="sum"><td>合計</td><td class="num">${yen(ySales)}</td><td class="num">${yen(yCost)}</td><td class="num ${yProfit < 0 ? 'minus' : ''}">${sy(yProfit).replace('¥', '')}</td></tr>
+        </tbody></table>
+      </section>
+      <section class="card">
+        <h2>これから入る売上<small>（まだ終わっていない現場）</small></h2>
+        <p class="sales-open"><b>¥${yen(openSum)}</b><span>${open.length}件・税抜</span></p>
+        ${primes.length ? `<p class="sec-label">元請ごと</p><ul class="prime-bars">${primes.map(([k, x]) => `<li><span class="pb-name">${esc(k)}<small>${x.n}件</small></span><b>¥${yen(x.v)}</b><span class="pbar"><i style="width:${Math.round(x.v / pMax * 100)}%"></i></span></li>`).join('')}</ul>` : '<p class="hint">まだ終わっていない現場はありません。</p>'}
+        ${noEnd ? `<p class="callout">このうち<b>${noEnd}件</b>は終わる日が未入力です。終わる日を入れると、その月の売上に入ります。</p>` : ''}
+      </section>
+      <p class="hint">売上は請負金額（税抜）を、現場が終わる月に数えています。かかったお金は処分代・人件費・経費・リースです。</p>`;
+  }
+  $('#salesOut').addEventListener('click', (e) => {
+    let b;
+    if ((b = e.target.closest('[data-sy]'))) { if (b.dataset.sy) { salesYear = Number(b.dataset.sy); salesSel = null; renderSales(); } return; }
+    if ((b = e.target.closest('[data-smopen]'))) { monthlyYm = b.dataset.smopen; go('monthly'); return; }
+    if ((b = e.target.closest('[data-sm]'))) { salesSel = b.dataset.sm; renderSales(); return; }
+    if (e.target.closest('[data-sgo]')) go('home');
   });
 
   // ---------- 現場の「まとめ」 ----------
