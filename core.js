@@ -390,6 +390,29 @@
     return res;
   }
 
+  // ---------- 現場の写真 ----------
+  const PHOTO_CATS = [['near', '近隣'], ['area', '範囲'], ['before', '着工前'], ['after', '完了'], ['other', 'その他']];
+  const PHOTO_WORDS = /写真|しゃしん|シャシン|近隣|近所|範囲|着工前|施工前|解体前|完了写真|施工後|解体後|更地/;
+  function photoCatOf(text) {
+    const t = String(text || '');
+    if (/近隣|近所/.test(t)) return 'near';
+    if (/範囲/.test(t)) return 'area';
+    if (/着工前|施工前|解体前/.test(t)) return 'before';
+    if (/完了|施工後|解体後|更地/.test(t)) return 'after';
+    return 'other';
+  }
+  // 「山田 近隣」「写真 住吉」のように、写真を入れる現場を決める文章か。決めるなら { cat, target, candidates }
+  function parsePhotoText(text, state, date) {
+    const raw = String(text || '').normalize('NFKC');
+    if (!PHOTO_WORDS.test(raw)) return null;
+    if (/\d+(\.\d+)?\s*(t|トン|kg|キロ|m3|立米|本|枚|台)(?![a-z])/i.test(raw)) return null; // 重さなどがあれば捨てた記録
+    const cat = photoCatOf(raw);
+    const rest = raw.replace(/の?(写真|しゃしん|シャシン)/g, ' ').replace(/近隣|近所|範囲|着工前|施工前|解体前|完了|施工後|解体後|更地/g, ' ').trim();
+    const r = parseRecord(rest || '写真', state, date);
+    return { cat, target: r.target || null, candidates: r.candidates || [] };
+  }
+  const photoCatName = (id) => (PHOTO_CATS.find((x) => x[0] === id) || PHOTO_CATS[4])[1];
+
   // 伝票の写真から AI が読み取った項目を、文章の記録（parseRecord に渡せる1行）に変える
   // t = { date: 'YYYY-MM-DD', disposer: '処分場', site: '現場・排出場所', waste: '品名', net_kg: 数字, net_t: 数字 }
   function ticketToText(t) {
@@ -417,7 +440,7 @@
     };
   }
 
-  const LINE_HELP = '【カイタイ事務】捨てた記録の送り方\n処分場・現場・ゴミの種類・重さを、空白で区切って送ってください。順番は自由です。\n\n例）ヒラヤマ 住吉区 シバ 3t\n例）住吉 ミンチ 2.4トン 平山\n例）11/8 山田 有筋 4t（日付を付けると、その日の記録になります）\n\n間違えたときは「取消」と送ると、直前の記録を消します。';
+  const LINE_HELP = '【カイタイ事務】捨てた記録の送り方\n処分場・現場・ゴミの種類・重さを、空白で区切って送ってください。順番は自由です。\n\n例）ヒラヤマ 住吉区 シバ 3t\n例）住吉 ミンチ 2.4トン 平山\n例）11/8 山田 有筋 4t（日付を付けると、その日の記録になります）\n\n間違えたときは「取消」と送ると、直前の記録を消します。\n\n【現場の写真】\n「山田 近隣」のように現場名と写真の種類（近隣・範囲・着工前・完了）を送ってから、写真を送ってください。30分のあいだに送った写真は、その現場に入ります。写真を先に送って、あとから現場名を送っても入ります。';
 
   function recordReply(r, state) {
     const w = WT[r.type] || { name: r.type, unit: 't' };
@@ -542,7 +565,7 @@
     WASTE_TYPES, WT, setCustomTypes, plus3BizDays, manifestChecks, merge3,
     LEASE_MODES, lastOfMonth, addMonthsClamp, companyOf, closeOf, closeLabel, closeDate, segEnd, dayCount, mLabel, leaseCalc,
     caseName, collectAlerts, alertMessage,
-    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, variantOf, gradesFor, PIECE_UNITS, PRICE_UNITS, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
+    kana, parseRecord, manifestFromRecord, recordReply, askReply, priceFor, priceInfo, primeIsCode, sheetType, gradeOf, variantOf, gradesFor, PIECE_UNITS, PRICE_UNITS, PHOTO_CATS, parsePhotoText, photoCatOf, photoCatName, costOf, caseLabel, LINE_HELP, ticketToText, TICKET_PROMPT,
   };
   root.KJCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

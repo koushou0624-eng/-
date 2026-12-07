@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261207g">
+<link rel="stylesheet" href="style.css?v=20261207h">
 </head>
 <body>
 <!-- オープニング動画 -->
@@ -56,6 +56,7 @@
   <button data-tab="manifest">🚛 マニフェスト</button>
   <button data-tab="expense">⛽ 経費</button>
   <button data-tab="labor">👷 人件費</button>
+  <button data-tab="photos">📷 写真</button>
   <button data-tab="lease">🚜 リース</button>
   <button data-tab="recycle">④ リサイクル法 届出下書き</button>
   <button data-tab="greeting">⑤ 近隣挨拶文</button>
@@ -310,6 +311,21 @@
     <div id="expenseList"></div>
     <div id="expenseMonthly"></div>
   </section>
+  <section id="tab-photos" class="tab no-print">
+    <h2>現場の写真</h2>
+    <p class="hint">近隣・範囲・着工前・完了などの写真を、現場ごとに残せます。公式LINEに「山田 近隣」と送ってから写真を送っても、ここに入ります。</p>
+    <div class="ph-add">
+      <div class="choice" id="phCat"></div>
+      <label class="btn go big" id="phAddBtn">＋ 写真を追加する<input type="file" id="phFile" accept="image/*" multiple hidden></label>
+      <p class="hint" id="phMsg" role="status"></p>
+    </div>
+    <div id="photoList"></div>
+  </section>
+  <div id="phView" class="ph-view" hidden>
+    <div class="ph-bar"><span id="phViewCap"></span><button type="button" class="x" data-phclose aria-label="閉じる"></button></div>
+    <img id="phViewImg" alt="">
+    <div class="ph-tools"><select id="phViewCat" aria-label="写真の種類"></select><a id="phViewSave" class="btn ghost small" target="_blank" rel="noopener">保存・共有</a><button type="button" class="btn ghost small" id="phViewDel">削除</button></div>
+  </div>
   <section id="tab-labor" class="tab no-print">
     <h2>この現場の人件費</h2>
     <p class="hint">入る人を一度選べば、変えるまで毎日自動で人件費を足していきます（日曜は休み）。人が変わった日・休んだ日だけ出面をつけてください。</p>
@@ -493,11 +509,11 @@
 
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="core.js?v=20261207g"></script>
-<script src="xlsx.js?v=20261207g"></script>
-<script src="app.js?v=20261207g"></script>
-<script src="cloud.js?v=20261207g"></script>
-<script src="pdf.js?v=20261207g"></script>
+<script src="core.js?v=20261207h"></script>
+<script src="xlsx.js?v=20261207h"></script>
+<script src="app.js?v=20261207h"></script>
+<script src="cloud.js?v=20261207h"></script>
+<script src="pdf.js?v=20261207h"></script>
 <script>
   // 電波がなくても開けるように（https のときだけ）
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

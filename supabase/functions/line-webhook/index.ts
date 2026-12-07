@@ -2,6 +2,7 @@
 // ・6桁の連携番号 → その LINE アカウントを会社に結びつける
 // ・「ヒラヤマ 住吉区 シバ 3t」のような記録 → 現場（案件）にマニフェストを1枚追加して返事をする
 // ・「取消」→ 自分が LINE で入れた直前の記録を消す ／「使い方」→ 送り方を返す
+// ・「山田 近隣」のあとに写真 → その現場の写真に入れる（写真が先でも、あとから現場名を送れば入る）
 import './core.js';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -75,6 +76,47 @@ async function addRecord(link: any, r: any, state: any) {
   return K.recordReply(r, state);
 }
 
+// ---------- 現場の写真 ----------
+const PHOTO_MINUTES = 30; // 現場名を送ってから、この時間内に届いた写真はその現場に入れる
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// LINE から写真を取ってきて、会社の写真置き場に入れ、現場の写真の一覧に足す。足したあとの枚数を返す
+// deno-lint-ignore no-explicit-any
+async function savePhoto(link: any, caseId: string, cat: string, messageId: string) {
+  const img = await fetch(`https://api-data.line.me/v2/bot/message/${messageId}/content`, { headers: { Authorization: `Bearer ${CHANNEL_TOKEN}` } });
+  if (!img.ok) throw new Error(`LINE画像 ${img.status}`);
+  const type = (img.headers.get('content-type') || 'image/jpeg').split(';')[0];
+  const ext = type === 'image/png' ? 'png' : 'jpg';
+  const id = newId(), path = `${link.company_id}/${caseId}/${id}.${ext}`;
+  const { error } = await admin.storage.from('kj-photos').upload(path, new Uint8Array(await img.arrayBuffer()), { contentType: type, upsert: false });
+  if (error) throw error;
+  const photo = { id, path, cat, at: new Date().toISOString(), by: link.display_name || '', via: 'line', lineBy: link.line_user_id };
+  const { data: n, error: e2 } = await admin.rpc('kj_add_photo', { p_company: link.company_id, p_case: caseId, p_photo: photo });
+  if (e2) throw e2;
+  if (n < 0) { await admin.storage.from('kj-photos').remove([path]); throw new Error('現場が見つかりません'); }
+  return n as number;
+}
+// 現場が決まったとき：待っていた写真を入れて、このあと30分の写真もその現場に入れる
+// deno-lint-ignore no-explicit-any
+async function setPhotoTarget(link: any, c: any, cat: string) {
+  const until = new Date(Date.now() + PHOTO_MINUTES * 60 * 1000).toISOString();
+  await admin.from('kj_line_users').update({ pending: { photo: { caseId: c.id, cat, until } } }).eq('line_user_id', link.line_user_id);
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data: waits } = await admin.from('kj_line_photo_wait').select('message_id').eq('line_user_id', link.line_user_id).gte('created_at', since).order('created_at');
+  let added = 0, total = 0, failed = 0;
+  for (const w of waits ?? []) {
+    try { total = await savePhoto(link, c.id, cat, w.message_id); added++; } catch (e) { console.error('photo wait failed', e); failed++; }
+  }
+  await admin.from('kj_line_photo_wait').delete().eq('line_user_id', link.line_user_id);
+  const name = `${K.caseLabel(c)}の${K.photoCatName(cat)}写真`;
+  if (added) return `📷 ${name}に ${added}枚 入れました（この現場の写真 全部で${total}枚）。${failed ? `\n${failed}枚は取り込めませんでした。もう一度送ってください。` : ''}\nこのあと${PHOTO_MINUTES}分以内に送った写真も、ここに入ります。`;
+  return `📷 ${name}を受け付けます。\nこのあと${PHOTO_MINUTES}分以内に送った写真は、この現場に入ります。続けて写真を送ってください。`;
+}
+// deno-lint-ignore no-explicit-any
+function photoAsk(cands: any[], cat: string) {
+  if (!cands.length) return 'どの現場の写真か分かりませんでした。現場の名前（施主の名前や住所）も一緒に送ってください。\n例）山田 近隣';
+  return `どの現場の${K.photoCatName(cat)}写真ですか？番号で返事してください。\n${cands.map((c, i) => `${i + 1}. ${K.caseLabel(c)}`).join('\n')}`;
+}
+
 // deno-lint-ignore no-explicit-any
 async function handleText(ev: any) {
   const uid: string = ev.source?.userId;
@@ -115,8 +157,38 @@ async function handleText(ev: any) {
     return `取り消しました：${K.caseLabel(last.c)} ${w ? w.name : ''} ${last.m.qty}t（${last.m.disposer || '処分場未入力'}）`;
   }
 
-  // 「どの現場ですか？」への番号の返事
+  // 写真を入れる現場：「どの現場の写真ですか？」への番号の返事
   const pick = plain.match(/^(\d{1,2})$/);
+  if (pick && link.pending && link.pending.photoPick) {
+    // deno-lint-ignore no-explicit-any
+    const target = state.cases.find((c: any) => c.id === link.pending.photoPick.candidates[Number(pick[1]) - 1]);
+    if (!target) return '番号が見つかりませんでした。もう一度、現場の名前を送ってください。例）山田 近隣';
+    return await setPhotoTarget(link, target, link.pending.photoPick.cat);
+  }
+  // 「山田 近隣」「写真 住吉」→ この現場の写真を受け付ける
+  const ph = K.parsePhotoText(text, state, jstNow());
+  if (ph) {
+    if (ph.target) return await setPhotoTarget(link, ph.target, ph.cat);
+    // deno-lint-ignore no-explicit-any
+    const cands = (ph.candidates || []).slice(0, 9);
+    // deno-lint-ignore no-explicit-any
+    await admin.from('kj_line_users').update({ pending: { photoPick: { cat: ph.cat, candidates: cands.map((c: any) => c.id) } } }).eq('line_user_id', uid);
+    return photoAsk(cands, ph.cat);
+  }
+  // 写真が先に届いていて、現場名だけ送られてきた（「山田」）
+  const { count: waiting } = await admin.from('kj_line_photo_wait').select('message_id', { count: 'exact', head: true }).eq('line_user_id', uid);
+  if (waiting) {
+    const r0 = K.parseRecord(text, state, jstNow());
+    if (r0.missing.includes('type') && r0.missing.includes('qty')) {
+      if (r0.target) return await setPhotoTarget(link, r0.target, K.photoCatOf(text));
+      const cands = (r0.candidates || []).slice(0, 9);
+      // deno-lint-ignore no-explicit-any
+      await admin.from('kj_line_users').update({ pending: { photoPick: { cat: K.photoCatOf(text), candidates: cands.map((c: any) => c.id) } } }).eq('line_user_id', uid);
+      return photoAsk(cands, K.photoCatOf(text));
+    }
+  }
+
+  // 「どの現場ですか？」への番号の返事
   if (pick && link.pending && Array.isArray(link.pending.candidates)) {
     const id = link.pending.candidates[Number(pick[1]) - 1];
     // deno-lint-ignore no-explicit-any
@@ -183,6 +255,25 @@ async function handleImage(ev: any) {
   const uid: string = ev.source?.userId;
   const { data: link } = await admin.from('kj_line_users').select('*').eq('line_user_id', uid).maybeSingle();
   if (!link) return 'このLINEはまだ会社と連携していません。\n会社の代表の人から「連携番号（6桁）」をもらって、ここに送ってください。';
+  // 何枚かまとめて送られたときは、最後の1枚のときだけ返事をする
+  const set = ev.message?.imageSet, last = !set || !set.total || set.index === set.total;
+  const ph = link.pending && link.pending.photo;
+  if (ph && Date.parse(ph.until) > Date.now()) {
+    const n = await savePhoto(link, ph.caseId, ph.cat, ev.message.id);
+    // 送るたびに受付時間を延ばす
+    await admin.from('kj_line_users').update({ pending: { photo: { ...ph, until: new Date(Date.now() + PHOTO_MINUTES * 60 * 1000).toISOString() } } }).eq('line_user_id', uid);
+    if (!last) return '';
+    const state = await companyState(link.company_id);
+    // deno-lint-ignore no-explicit-any
+    const c = state.cases.find((x: any) => x.id === ph.caseId);
+    return `📷 ${c ? K.caseLabel(c) : '現場'}の${K.photoCatName(ph.cat)}写真に入れました（この現場の写真 全部で${n}枚）。`;
+  }
+  if (!GEMINI_KEY) {
+    // 現場がまだ決まっていない写真：いったん預かって、現場名を聞く
+    await admin.from('kj_line_photo_wait').upsert({ line_user_id: uid, message_id: ev.message.id });
+    if (!last) return '';
+    return '📷 写真を預かりました。どの現場の写真ですか？\n現場の名前と、写真の種類を送ってください。\n例）山田 近隣 ／ 住吉 範囲 ／ 佐藤 着工前\n（先に「山田 近隣」と送ってから写真を送っても入ります）';
+  }
   if (!GEMINI_KEY) return '伝票の写真の読み取りは、まだ準備中です。「処分場 現場 種類 重さ」を文字で送ってください。\n例）ヒラヤマ 伏見 シバ 3t';
   const t = await readTicket(ev.message.id);
   if (!t || t.not_ticket) return '伝票の写真として読み取れませんでした。伝票全体が写るように撮り直すか、文字で送ってください。\n例）ヒラヤマ 伏見 シバ 3t';
@@ -208,7 +299,8 @@ Deno.serve(async (req) => {
         const text = await handleText(ev);
         if (text) await reply(ev.replyToken, text);
       } else if (ev.type === 'message' && ev.message?.type === 'image') {
-        await reply(ev.replyToken, await handleImage(ev));
+        const t = await handleImage(ev);
+        if (t) await reply(ev.replyToken, t);
       }
     } catch (e) {
       console.error('event failed', e);

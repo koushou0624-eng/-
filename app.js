@@ -1085,6 +1085,7 @@
     const te = $('#typeEditor'); const ae = document.activeElement; if (te && !te.dataset.keep && !(te.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox')) renderTypeEditor();
     const c = cur(), s = state.settings;
     renderCaseSelect(); renderSchedule(c); renderEstimate(c, s); renderProfit(c, s); renderProcess(c, s); renderManifest(c); renderExpense(c); renderLabor(c); renderLease(c); renderWasteLog(); syncChoices(); renderSummary(c); renderMonthly(); if (curSec === 'home') renderHome(); if (curSec === 'line') renderLineLog(); if (curSec === 'quote') renderQuotes(); renderSiteHead(); renderRecycle(c, s); renderGreeting(c, s); renderCertificate(c, s);
+    if ($('#tab-photos').classList.contains('active')) renderPhotos(c, true);
   }
 
   // ---------- イベント ----------
@@ -1102,6 +1103,7 @@
     try { localStorage.setItem('kaitai-jimu-nav', JSON.stringify({ sec, lastTab })); } catch (_) { /* noop */ }
     if (b.dataset.tab === 'home') renderHome();
     if (b.dataset.tab === 'linelog') renderLineLog(); if (b.dataset.tab === 'monthly') renderMonthly();
+    if (b.dataset.tab === 'photos') renderPhotos(cur());
     renderSiteHead();
     window.scrollTo(0, 0);
   });
@@ -1111,6 +1113,7 @@
     summary: { label: 'まとめ', tabs: ['summary'] },
     waste: { label: '処分', tabs: ['manifest'] },
     money: { label: 'お金', tabs: ['profit', 'expense', 'labor', 'lease'] },
+    photo: { label: '写真', tabs: ['photos'] },
     docs: { label: '書類', tabs: ['process', 'recycle', 'greeting', 'certificate'] },
     est: { label: '見積', tabs: ['estimate'], hidden: true },
     info: { label: '情報', tabs: ['input', 'schedule'], hidden: true },
@@ -1122,7 +1125,7 @@
     line: ['linelog'],
     settings: ['settings'],
   };
-  const TAB_LABELS = { quotes: '見積', labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
+  const TAB_LABELS = { photos: '写真', quotes: '見積', labor: '人件費', monthly: '月ごとのお金', summary: 'まとめ', input: '現場の情報', schedule: '期限', estimate: '見積書', process: '工程表', recycle: '届出', greeting: '挨拶文', certificate: '取毀証明', profit: '利益', expense: '経費', lease: 'リース', manifest: '処分', settings: '設定', home: 'ホーム', linelog: 'LINEの記録' };
   const secOf = (tab) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(tab)) || 'home';
   const groupOf = (tab) => Object.keys(GROUPS).find((g) => GROUPS[g].tabs.includes(tab));
   let curSec = 'home';
@@ -1160,13 +1163,89 @@
     box.innerHTML = `<button type="button" class="back" data-back>‹ 現場の一覧</button>
       <h1 class="site-name">${esc(c.clientName ? c.clientName + '様邸' : '名前未入力の現場')}</h1>
       <p class="site-sub">${esc(sub)}</p>
-      <div class="seg4">${Object.keys(GROUPS).filter((k) => !GROUPS[k].hidden).map((k) => `<button type="button" data-group="${k}" class="${k === g ? 'on' : ''}">${GROUPS[k].label}</button>`).join('')}</div>${chips}`;
+      <div class="seg4 seg5">${Object.keys(GROUPS).filter((k) => !GROUPS[k].hidden).map((k) => `<button type="button" data-group="${k}" class="${k === g ? 'on' : ''}">${GROUPS[k].label}</button>`).join('')}</div>${chips}`;
   }
   $('#siteHead').addEventListener('click', (e) => {
     if (quoteHeadClick(e)) return;
     if (e.target.closest('[data-back]')) { setSection('home'); return; }
     const gb = e.target.closest('[data-group]'); if (gb) { openCase(null, gb.dataset.group); return; }
     const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go);
+  });
+
+  // ---------- 現場の写真 ----------
+  let phCat = 'near', phOpen = null, phDelArmed = null;
+  const photosOf = (c) => (Array.isArray(c.photos) ? c.photos : (c.photos = []));
+  const phReady = () => !!(window.KJPhotos && window.KJPhotos.ready());
+  const phDay = (x) => md(String(x.at || '').slice(0, 10));
+  let phSig = '';
+  function renderPhotos(c, quiet) {
+    if (!c || !$('#photoList')) return;
+    const sig = [c.id, phReady(), phCat, ...photosOf(c).map((x) => x.id + x.cat)].join('|');
+    if (quiet && sig === phSig) return; phSig = sig;
+    $('#phCat').innerHTML = KJCore.PHOTO_CATS.map(([id, l]) => `<button type="button" data-v="${id}" class="${id === phCat ? 'on' : ''}">${l}</button>`).join('');
+    const ok = phReady();
+    $('#phAddBtn').classList.toggle('disabled', !ok); $('#phFile').disabled = !ok;
+    if (!ok) $('#phMsg').textContent = 'ログインして、電波のあるところで使えます。';
+    else if (/ログインして/.test($('#phMsg').textContent)) $('#phMsg').textContent = '';
+    const list = photosOf(c).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    $('#photoList').innerHTML = !list.length ? '<p class="empty">まだ写真はありません。</p>' : KJCore.PHOTO_CATS.map(([id, l]) => {
+      const ps = list.filter((x) => (x.cat || 'other') === id); if (!ps.length) return '';
+      return `<h3 class="ph-h">${l}<small>${ps.length}枚</small></h3><div class="ph-grid">${ps.map((x) => `<button type="button" class="ph-th" data-ph="${esc(x.id)}"><img data-path="${esc(x.path)}" alt="${esc(l)}の写真" loading="lazy"><span>${esc(phDay(x))}${x.via === 'line' ? '・LINE' : ''}</span></button>`).join('')}</div>`;
+    }).join('');
+    if (!ok || !list.length) return;
+    window.KJPhotos.urls(list.map((x) => x.path)).then((map) => {
+      $$('#photoList img[data-path]').forEach((im) => { const u = map[im.dataset.path]; if (u && im.src !== u) im.src = u; });
+    }).catch(() => { $('#phMsg').textContent = '写真を読み込めませんでした。電波のあるところで開き直してください。'; });
+  }
+  // スマホの写真は大きいので、長い辺 1600px の JPEG に小さくしてから送る
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        cv.toBlob((b) => (b ? res(b) : rej(new Error('変換できません'))), 'image/jpeg', 0.82);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('読み込めません')); };
+      im.src = url;
+    });
+  }
+  $('#phCat').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; phCat = b.dataset.v; $$('#phCat button').forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#phFile').addEventListener('change', async (e) => {
+    const files = [...e.target.files]; e.target.value = ''; if (!files.length || !phReady()) return;
+    const c = cur(), cat = phCat; let done = 0, bad = 0;
+    for (const f of files) {
+      $('#phMsg').textContent = `送っています… ${done + bad + 1} / ${files.length}枚`;
+      try { const blob = await shrink(f); const r = await window.KJPhotos.upload(c.id, blob); photosOf(c).push({ id: r.id, path: r.path, cat, at: new Date().toISOString(), by: '' }); save(); done++; } catch (err) { bad++; }
+    }
+    $('#phMsg').textContent = `${KJCore.photoCatName(cat)}の写真を${done}枚 入れました。${bad ? `${bad}枚は入れられませんでした。` : ''}`;
+    renderPhotos(c);
+  });
+  const phCap = (x) => `${KJCore.photoCatName(x.cat)}・${phDay(x)}${x.by ? `・${x.by}` : ''}`;
+  $('#photoList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ph]'); if (!b) return;
+    const x = photosOf(cur()).find((p) => p.id === b.dataset.ph); if (!x) return;
+    phOpen = x.id; const im = b.querySelector('img'), src = im && im.getAttribute('src');
+    $('#phViewImg').src = src || ''; $('#phViewSave').href = src || '#';
+    $('#phViewCap').textContent = phCap(x);
+    $('#phViewCat').innerHTML = KJCore.PHOTO_CATS.map(([id, l]) => `<option value="${id}" ${id === (x.cat || 'other') ? 'selected' : ''}>${l}</option>`).join('');
+    $('#phViewDel').textContent = '削除'; clearTimeout(phDelArmed); phDelArmed = null;
+    $('#phView').hidden = false;
+  });
+  const closePh = () => { $('#phView').hidden = true; phOpen = null; };
+  $('#phView').addEventListener('click', (e) => { if (e.target.closest('[data-phclose]') || e.target.id === 'phView') closePh(); });
+  $('#phViewCat').addEventListener('change', (e) => {
+    const x = photosOf(cur()).find((p) => p.id === phOpen); if (!x) return;
+    x.cat = e.target.value; save(); renderPhotos(cur()); $('#phViewCap').textContent = phCap(x);
+  });
+  $('#phViewDel').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (!phDelArmed) { btn.textContent = 'もう一度押すと削除'; phDelArmed = setTimeout(() => { btn.textContent = '削除'; phDelArmed = null; }, 3000); return; }
+    clearTimeout(phDelArmed); phDelArmed = null;
+    const c = cur(), x = photosOf(c).find((p) => p.id === phOpen); if (!x) return;
+    try { if (phReady()) await window.KJPhotos.remove(x.path); } catch (_) { /* 置き場所に無くても一覧からは消す */ }
+    c.photos = photosOf(c).filter((p) => p.id !== x.id); save(); closePh(); renderPhotos(c); toast('写真を削除しました');
   });
 
   // 押したら返事：画面の下に短く出す

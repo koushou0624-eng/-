@@ -961,3 +961,23 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .grade-row .flabel.sm small { color: var(--muted); font-weight: 400; margin-left: 4px; }
 .choice.grades .cbtn { display: inline-flex; flex-direction: column; align-items: center; min-width: 64px; line-height: 1.2; }
 .choice.grades .cbtn small { font-size: 11px; opacity: .8; font-weight: 400; }
+
+/* ---------- 現場の写真 ---------- */
+.ph-add { display: grid; gap: 10px; margin-bottom: 14px; }
+.ph-add .btn { position: relative; }
+.ph-add .btn.disabled { opacity: .45; pointer-events: none; }
+.ph-h { display: flex; align-items: baseline; gap: 8px; font-size: 16px; margin: 16px 0 8px; }
+.ph-h small { color: var(--muted); font-weight: 400; font-size: 13px; }
+.ph-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ph-th { display: block; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--soft); cursor: pointer; font: inherit; color: var(--muted); text-align: left; }
+.ph-th img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--soft); }
+.ph-th span { display: block; font-size: 12px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-view { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; flex-direction: column; color: #fff; }
+.ph-view[hidden] { display: none; }
+.ph-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); font-size: 15px; }
+.ph-bar .x { width: 44px; height: 44px; background: rgba(255,255,255,.15); }
+.ph-bar .x::before, .ph-bar .x::after { background: #fff; top: 21px; left: 13px; right: 13px; }
+.ph-view img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.ph-tools { display: flex; gap: 8px; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.ph-tools select { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; font: inherit; padding: 0 8px; }
+.ph-tools .btn { background: rgba(255,255,255,.12); min-height: 44px; display: inline-flex; align-items: center; color: #fff; border-color: rgba(255,255,255,.4); text-decoration: none; }

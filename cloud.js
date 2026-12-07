@@ -471,6 +471,30 @@
     return error || !data ? null : data.data;
   }
   window.KJCloud = { onLocalSave: () => { if (user) schedulePush(); }, pull: () => pull(), push, loadTrash, backup };
+
+  // ---------- 現場の写真（会社のメンバーだけが見られる置き場所 kj-photos） ----------
+  const urlCache = {}; // path → { url, exp }
+  window.KJPhotos = {
+    ready: () => !!(user && company && company.id && !offlineMode && navigator.onLine !== false),
+    async upload(caseId, blob) {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const path = `${company.id}/${caseId}/${id}.jpg`;
+      const { error } = await sb.storage.from('kj-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw error;
+      return { id, path };
+    },
+    // 見るためのURL（1時間だけ使える）。何枚でもまとめて
+    async urls(paths) {
+      const now = Date.now(), need = paths.filter((x) => !urlCache[x] || urlCache[x].exp < now + 60000);
+      for (let i = 0; i < need.length; i += 100) {
+        const { data, error } = await sb.storage.from('kj-photos').createSignedUrls(need.slice(i, i + 100), 3600);
+        if (error) throw error;
+        (data || []).forEach((d) => { if (d.signedUrl && d.path) urlCache[d.path] = { url: d.signedUrl, exp: now + 3600 * 1000 }; });
+      }
+      return Object.fromEntries(paths.filter((x) => urlCache[x]).map((x) => [x, urlCache[x].url]));
+    },
+    async remove(path) { const { error } = await sb.storage.from('kj-photos').remove([path]); if (error) throw error; delete urlCache[path]; },
+  };
   document.addEventListener('click', (e) => { if (e.target.closest('#trashFs > legend') || e.target.closest('#mainNav [data-sec=settings]')) setTimeout(loadTrash, 100); });
   const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); else if (user) push(); });
