@@ -72,12 +72,17 @@ async function addRecord(link: any, r: any, state: any) {
   c.manifests = Array.isArray(c.manifests) ? c.manifests : [];
   c.manifests.push(m);
   await saveCase(link.company_id, c);
-  await admin.from('kj_line_users').update({ pending: null }).eq('line_user_id', link.line_user_id);
+  const keep = keepPhoto(link);
+  await admin.from('kj_line_users').update({ pending: keep.photo ? keep : null }).eq('line_user_id', link.line_user_id);
   return K.recordReply(r, state);
 }
 
 // ---------- 現場の写真 ----------
-const PHOTO_MINUTES = 30; // 現場名を送ってから、この時間内に届いた写真はその現場に入れる
+// 現場名を送ったら、その日のうち（日本時間の夜12時まで）に届いた写真はその現場に入れる。
+// 別の現場名を送ったらそちらに切り替わる。処分の記録を送っても切れない。
+const photoUntil = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); d.setUTCHours(24, 0, 0, 0); return new Date(Math.max(d.getTime() - 9 * 3600 * 1000, Date.now() + 2 * 3600 * 1000)).toISOString(); };
+// deno-lint-ignore no-explicit-any
+const keepPhoto = (link: any) => (link.pending && link.pending.photo && Date.parse(link.pending.photo.until) > Date.now() ? { photo: link.pending.photo } : {});
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 // LINE から写真を取ってきて、会社の写真置き場に入れ、現場の写真の一覧に足す。足したあとの枚数を返す
 // deno-lint-ignore no-explicit-any
@@ -95,10 +100,10 @@ async function savePhoto(link: any, caseId: string, cat: string, messageId: stri
   if (n < 0) { await admin.storage.from('kj-photos').remove([path]); throw new Error('現場が見つかりません'); }
   return n as number;
 }
-// 現場が決まったとき：待っていた写真を入れて、このあと30分の写真もその現場に入れる
+// 現場が決まったとき：待っていた写真を入れて、今日このあとの写真もその現場に入れる
 // deno-lint-ignore no-explicit-any
 async function setPhotoTarget(link: any, c: any, cat: string) {
-  const until = new Date(Date.now() + PHOTO_MINUTES * 60 * 1000).toISOString();
+  const until = photoUntil();
   await admin.from('kj_line_users').update({ pending: { photo: { caseId: c.id, cat, until } } }).eq('line_user_id', link.line_user_id);
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: waits } = await admin.from('kj_line_photo_wait').select('message_id').eq('line_user_id', link.line_user_id).gte('created_at', since).order('created_at');
@@ -108,8 +113,8 @@ async function setPhotoTarget(link: any, c: any, cat: string) {
   }
   await admin.from('kj_line_photo_wait').delete().eq('line_user_id', link.line_user_id);
   const name = `${K.caseLabel(c)}の${K.photoCatName(cat)}写真`;
-  if (added) return `📷 ${name}に ${added}枚 入れました（この現場の写真 全部で${total}枚）。${failed ? `\n${failed}枚は取り込めませんでした。もう一度送ってください。` : ''}\nこのあと${PHOTO_MINUTES}分以内に送った写真も、ここに入ります。`;
-  return `📷 ${name}を受け付けます。\nこのあと${PHOTO_MINUTES}分以内に送った写真は、この現場に入ります。続けて写真を送ってください。`;
+  if (added) return `📷 ${name}に ${added}枚 入れました（この現場の写真 全部で${total}枚）。${failed ? `\n${failed}枚は取り込めませんでした。もう一度送ってください。` : ''}\n今日このあと送る写真も、ここに入ります（別の現場名を送ったら切り替わります）。`;
+  return `📷 ${name}を受け付けます。\n今日このあと送る写真は、この現場に入ります（別の現場名を送ったら切り替わります）。続けて写真を送ってください。`;
 }
 // deno-lint-ignore no-explicit-any
 function photoAsk(cands: any[], cat: string) {
@@ -211,14 +216,14 @@ async function recordFromText(link: any, text: string, state: any, prefix: strin
   const uid = link.line_user_id;
   const r = K.parseRecord(text, state, jstNow());
   if (r.missing.includes('type') || r.missing.includes('qty')) {
-    await admin.from('kj_line_users').update({ pending: { text } }).eq('line_user_id', uid);
+    await admin.from('kj_line_users').update({ pending: { text, ...keepPhoto(link) } }).eq('line_user_id', uid);
     const ask = [r.missing.includes('type') && 'ゴミの種類（例：シバ、ガラ、ミンチ）', r.missing.includes('qty') && '重さ（例：3t、3000kg）'].filter(Boolean).join('と');
     return `${prefix}${ask}が分かりませんでした。${ask}だけ送ってください。\n（全部やり直すときは「取消」ではなく、もう一度まとめて送ってください）`;
   }
   if (!r.target) {
     // deno-lint-ignore no-explicit-any
     const candidates = (r.candidates || []).slice(0, 9).map((c: any) => c.id);
-    await admin.from('kj_line_users').update({ pending: { record: { ...r, target: null, candidates: null }, candidates } }).eq('line_user_id', uid);
+    await admin.from('kj_line_users').update({ pending: { record: { ...r, target: null, candidates: null }, candidates, ...keepPhoto(link) } }).eq('line_user_id', uid);
     return prefix + K.askReply(r);
   }
   return prefix + await addRecord(link, r, state);
@@ -260,8 +265,6 @@ async function handleImage(ev: any) {
   const ph = link.pending && link.pending.photo;
   if (ph && Date.parse(ph.until) > Date.now()) {
     const n = await savePhoto(link, ph.caseId, ph.cat, ev.message.id);
-    // 送るたびに受付時間を延ばす
-    await admin.from('kj_line_users').update({ pending: { photo: { ...ph, until: new Date(Date.now() + PHOTO_MINUTES * 60 * 1000).toISOString() } } }).eq('line_user_id', uid);
     if (!last) return '';
     const state = await companyState(link.company_id);
     // deno-lint-ignore no-explicit-any
