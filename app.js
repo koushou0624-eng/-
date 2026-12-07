@@ -1542,8 +1542,8 @@
 
   // ---------- 月ごとのお金（現場ごと） ----------
   let monthlyYm = null, monthlyKey = 'profit';
-  // 売上（請負金額・税抜）は、現場が終わる月に数える。終わる日が未入力の現場はまだ数えない
-  const salesMonth = (c) => (hasContract(c) && !c.quote ? String(c.endDate || '').slice(0, 7) : '');
+  // 売上（請負金額・税抜）は、現場が終わる月に数える。終わる日が未入力なら始まる月で数える
+  const salesMonth = (c) => (hasContract(c) && !c.quote ? String(c.endDate || c.startDate || '').slice(0, 7) : '');
   function monthData(ym) {
     const rows = state.cases.map((c) => {
       const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && String(m.date || '').slice(0, 7) === ym);
@@ -1598,8 +1598,8 @@
         <span class="mon-break">${r.sales ? `<span class="${monthlyKey === 'sales' ? 'on' : ''}">売上 ¥${yen(r.sales)}</span>` : ''}<span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'labor' ? 'on' : ''}">人件費 ¥${yen(r.labor)}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span><span class="mr-total ${monthlyKey === 'total' ? 'on' : ''}">かかった ¥${yen(r.total)}</span>${monthlyKey !== 'profit' && r.sales ? `<span class="mr-total">利益 ${sy(r.profit)}</span>` : ''}</span>
       </button></li>`).join('')}</ul>`
         : '<p class="empty-row card">この月の記録はまだありません。</p>'}
-      ${(() => { const nd = state.cases.filter((c) => hasContract(c) && !c.quote && !c.endDate); return nd.length ? `<p class="callout">終わる日が未入力の現場が<b>${nd.length}件</b>あります（請負 税抜 ¥${yen(nd.reduce((a, c) => a + salesOf(c), 0))}）。現場の「終わる日」を入れると、その月の売上に入ります。</p>` : ''; })()}
-      <p class="hint">売上は請負金額（税抜）を現場が終わる月に数えます。処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
+      ${(() => { const nd = state.cases.filter((c) => hasContract(c) && !c.quote && !c.endDate && !c.startDate); return nd.length ? `<p class="callout">始まる日も終わる日も未入力の現場が<b>${nd.length}件</b>あります（請負 税抜 ¥${yen(nd.reduce((a, c) => a + salesOf(c), 0))}）。日にちを入れると、その月の売上に入ります。</p>` : ''; })()}
+      <p class="hint">売上は請負金額（税抜）を現場が終わる月に数えます（終わる日が未入力なら始まる月）。処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
   }
   $('#monthlyOut').addEventListener('click', (e) => {
     let b;
@@ -1680,9 +1680,9 @@
         <h2>これから入る売上<small>（まだ終わっていない現場）</small></h2>
         <p class="sales-open"><b>¥${yen(openSum)}</b><span>${open.length}件・税抜</span></p>
         ${primes.length ? `<p class="sec-label">元請ごと</p><ul class="prime-bars">${primes.map(([k, x]) => `<li><span class="pb-name">${esc(k)}<small>${x.n}件</small></span><b>¥${yen(x.v)}</b><span class="pbar"><i style="width:${Math.round(x.v / pMax * 100)}%"></i></span></li>`).join('')}</ul>` : '<p class="hint">まだ終わっていない現場はありません。</p>'}
-        ${noEnd ? `<p class="callout">このうち<b>${noEnd}件</b>は終わる日が未入力です。終わる日を入れると、その月の売上に入ります。</p>` : ''}
+        ${noEnd ? `<p class="callout">このうち<b>${noEnd}件</b>は終わる日が未入力なので、始まる月の売上で数えています。終わる日を入れると、その月に移ります。</p>` : ''}
       </section>
-      <p class="hint">売上は請負金額（税抜）を、現場が終わる月に数えています。かかったお金は処分代・人件費・経費・リースです。</p>`;
+      <p class="hint">売上は請負金額（税抜）を、現場が終わる月に数えています（終わる日が未入力なら始まる月）。かかったお金は処分代・人件費・経費・リースです。</p>`;
   }
   $('#salesOut').addEventListener('click', (e) => {
     let b;
