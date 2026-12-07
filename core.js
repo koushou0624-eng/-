@@ -249,13 +249,20 @@
 
     // 処分場
     const sites = siteCandidates(state);
+    // 処分場ごとに、送った言葉がどれだけ当てはまるかを足し合わせる（「ヒラヤマ 南港」なら南港の処分場が一番）
     let disposer = null; const used = new Set();
-    let best = { score: 0 };
-    tokens.forEach((tok) => sites.forEach((st) => st.words.forEach((wd) => {
-      const sc = overlap(squash(tok), squash(wd));
-      if (sc > best.score) best = { score: sc, name: st.name, tok };
-    })));
-    if (best.score >= 3 || (best.score >= 2 && best.tok && squash(best.tok).length <= 3)) { disposer = best.name; used.add(best.tok); }
+    let best = { sum: 0 };
+    sites.forEach((st) => {
+      let sum = 0, top = { score: 0 }; const toks = [];
+      tokens.forEach((tok) => {
+        const m = Math.max(0, ...st.words.map((wd) => overlap(squash(tok), squash(wd))));
+        if (m >= 2) { sum += m; toks.push(tok); }
+        if (m > top.score) top = { score: m, tok };
+      });
+      const ok = top.score >= 3 || (top.score >= 2 && top.tok && squash(top.tok).length <= 3);
+      if (ok && sum > best.sum) best = { sum, name: st.name, toks };
+    });
+    if (best.name) { disposer = best.name; best.toks.forEach((t) => used.add(t)); }
 
     // 現場（見積だけのものは除く）
     const cases = (state.cases || []).filter((c) => !c.quote);

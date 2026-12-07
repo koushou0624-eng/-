@@ -2256,9 +2256,40 @@
           <label>締め日<select data-sf="close">${['末'].concat(Array.from({ length: 28 }, (_, i) => String(i + 1))).map((x) => `<option value="${x}" ${String(st.close ?? '末') === x ? 'selected' : ''}>${closeLabel(x)}締め</option>`).join('')}</select></label>
           <button type="button" class="btn ghost small" data-sdel="${st.id}">削除</button></div>
         <div class="disp-grid">${WASTE_TYPES.map((w) => `<label>${esc(w.name)}<span class="qty-unit"><input type="number" min="0" inputmode="decimal" data-sp="${w.id}" value="${esc(st.prices?.[w.id] ?? '')}" placeholder="標準 ${yen(dispPrice(w.id))}/${stdUnitOf(w.id)}"><select data-su="${w.id}" aria-label="単位">${['t', 'kg', '㎥'].map((u) => `<option value="${u}" ${siteUnitOf(st, w.id) === u ? 'selected' : ''}>円/${u}</option>`).join('')}</select></span></label>`).join('')}</div>
+        ${sheetHtml(st)}
       </div>`).join('') || '<p class="empty">登録された処分場はありません。</p>';
     renderSiteCompare();
   }
+  // 処分場の単価表（紙の単価表をそのまま入れたもの）。ランクを選んで「使う」で、その種類の単価にする
+  const sheetOpen = new Set();
+  function sheetType(r) {
+    const n = r.n || '', st = r.s || '';
+    if (/コンクリート/.test(n)) return /有筋/.test(st) ? 'concreteR' : /無筋/.test(st) ? 'concrete' : null;
+    if (/アスファルト/.test(n)) return 'asphalt';
+    if (n === '瓦') return 'glass';
+    if (/^廃プラ/.test(n)) return 'plastic';
+    if (/^木くず/.test(n)) return 'wood';
+    if (/^石膏ボード/.test(n)) return 'gypsum';
+    if (/^混合廃棄物/.test(n)) return 'mixed';
+    if (/^非飛散性アスベスト/.test(n)) return 'asb';
+    return null;
+  }
+  function sheetHtml(st) {
+    const rows = st.sheet || []; if (!rows.length) return '';
+    const body = rows.map((r, i) => {
+      const t = sheetType(r), ok = t && WT[t] && ['t', 'kg', '㎥'].includes(r.u);
+      const inUse = ok && sitePrice(st, t) === num(r.p) && siteUnitOf(st, t) === r.u;
+      const btn = !ok ? '' : inUse ? '<span class="chip ok">使用中</span>' : `<button type="button" class="btn ghost small" data-suse="${i}" aria-label="${esc(WT[t].name)}の単価に使う">使う</button>`;
+      return `<tr class="${inUse ? 'sh-use' : ''}"><td>${esc(r.n)}${r.s ? ` <b class="sh-s">${esc(r.s)}</b>` : ''}</td><td class="num">¥${yen(r.p)}<small>/${esc(r.u)}</small></td><td>${btn}</td></tr>`;
+    }).join('');
+    return `<details class="site-sheet" data-sheet="${st.id}" ${sheetOpen.has(st.id) ? 'open' : ''}><summary>単価表を見る（${rows.length}品目${st.sheetDate ? `・${st.sheetDate.replace(/-/g, '/')}時点` : ''}）</summary>
+      <p class="hint">ランク（A・B・Z など）で単価が変わる物は、「使う」を押すと、その単価で処分代を計算します（緑が今の単価）。消費税は別です。</p>
+      <div class="table-wrap"><table class="sheet-t"><thead><tr><th>品目・状態</th><th class="num">単価</th><th></th></tr></thead><tbody>${body}</tbody></table></div></details>`;
+  }
+  $('#sites').addEventListener('toggle', (e) => {
+    const d = e.target.closest && e.target.closest('[data-sheet]'); if (!d) return;
+    if (d.open) sheetOpen.add(d.dataset.sheet); else sheetOpen.delete(d.dataset.sheet);
+  }, true);
   function renderSiteCompare() {
     const sites = (state.settings.sites || []).filter((x) => x.name);
     if (sites.length < 2) { $('#siteCompare').innerHTML = sites.length ? '<p class="hint">処分場を2つ以上登録すると、種類ごとに一番安い処分場が分かります。</p>' : ''; return; }
@@ -2282,6 +2313,15 @@
     state.settings.sites = sites; save(); renderSiteCompare(); renderAll();
   });
   $('#sites').addEventListener('click', (e) => {
+    const u = e.target.closest('[data-suse]');
+    if (u) {
+      const box = u.closest('[data-sid]'); const sites = (state.settings.sites || []).map((x) => ({ ...x, prices: { ...(x.prices || {}) }, units: { ...(x.units || {}) } }));
+      const st = sites.find((x) => x.id === box.dataset.sid); const r = st && (st.sheet || [])[+u.dataset.suse]; const t = r && sheetType(r);
+      if (!t) return;
+      st.prices[t] = r.p; st.units[t] = r.u; state.settings.sites = sites; save(); renderSites(); renderAll();
+      toast(`${st.name}の${WT[t].name}を¥${yen(r.p)}/${r.u}（${r.n}${r.s ? ' ' + r.s : ''}）にしました`);
+      return;
+    }
     const b = e.target.closest('[data-sdel]'); if (!b) return;
     state.settings.sites = (state.settings.sites || []).filter((x) => x.id !== b.dataset.sdel); save(); renderSites(); renderAll();
   });
