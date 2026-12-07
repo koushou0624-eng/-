@@ -173,6 +173,10 @@
     <div class="field"><div class="flabel">構造</div><div class="choice" id="cqStruct">
       <button type="button" data-v="wood" class="on">木造</button><button type="button" data-v="steel">鉄骨造</button><button type="button" data-v="rc">RC造</button><button type="button" data-v="src">SRC造</button></div></div>
     <label>延床面積（㎡）<input id="cqArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例 99"><span class="sub">坪で分かるときは 坪×3.3 です（30坪 ≒ 99㎡）</span></label>
+    <div class="field"><div class="flabel">請負金額</div>
+      <div class="qty-row yen"><span class="yen-mark">¥</span><input id="cqAmount" class="qty-in" type="number" min="0" inputmode="numeric" placeholder="例 1500000" aria-label="請負金額"></div>
+      <div class="choice" id="cqTax"><button type="button" data-v="ex" class="on">税抜</button><button type="button" data-v="in">税込</button></div>
+      <span class="sub">決まっていなければ空欄でOK。あとから「現場の情報」で入れられます。</span></div>
     <div class="two-col"><label>着工日<input id="cqStart" type="date"></label><label>完了予定<input id="cqEnd" type="date"></label></div>
     <button class="btn go big" type="submit">この現場を作る</button>
   </form>
@@ -225,6 +229,12 @@
           </select>
         </label>
         <label>除去する面積（㎡）<input name="asbestosM2" type="number" inputmode="decimal" min="0" step="0.5" value="0"></label>
+      </fieldset>
+      <fieldset data-part="contract">
+        <legend>請負金額</legend>
+        <label>請負金額（円）<input name="contractAmount" type="number" min="0" inputmode="numeric" data-blank placeholder="例 1500000"></label>
+        <label>税<select name="contractTax" data-blank><option value="ex">税抜</option><option value="in">税込</option></select></label>
+        <p class="hint">この金額で、この現場の利益を計算します。空欄なら見積の金額を使います。</p>
       </fieldset>
       <fieldset data-part="period">
         <legend>工期</legend>

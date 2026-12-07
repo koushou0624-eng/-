@@ -108,7 +108,7 @@
     const no = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(Math.floor(Math.random() * 900) + 100)}`;
     return {
       id: uid(), estimateNo: no, createdAt: d.toISOString(),
-      clientName: '', clientAddress: '', clientTel: '', siteAddress: '',
+      clientName: '', clientAddress: '', clientTel: '', siteAddress: '', contractAmount: '', contractTax: 'ex',
       structure: 'wood', floors: 2, floorArea: '', use: '専用住宅', builtYear: '',
       noHeavy: false, narrowRoad: false, debrisM3: 0, blockM: 0, concreteM2: 0, trees: 0,
       asbestos: 'none', asbestosM2: 0, startDate: '', endDate: '',
@@ -125,7 +125,8 @@
   // ---------- フォーム <-> データ ----------
   function fillForm(form, obj) {
     $$('input, select, textarea', form).forEach((el) => {
-      if (!el.name || !(el.name in obj)) return;
+      if (!el.name) return;
+      if (!(el.name in obj)) { if (el.hasAttribute('data-blank')) el.value = el.tagName === 'SELECT' ? el.options[0].value : ''; return; }
       if (el.type === 'checkbox') el.checked = !!obj[el.name];
       else el.value = obj[el.name] ?? '';
     });
@@ -212,6 +213,9 @@
     const ops = (c.machines || []).filter((m) => num(m.count) > 0).reduce((a, m) => a + num(m.ops), 0);
     return Math.max(1, num(s.cWorkers) - ops);
   }
+  // この現場の売上（税抜）：請負金額があればそれ、なければ見積
+  const hasContract = (c) => num(c.contractAmount) > 0;
+  const salesOf = (c, s = state.settings) => (hasContract(c) ? Math.round(c.contractTax === 'in' ? num(c.contractAmount) / 1.1 : num(c.contractAmount)) : calcEstimate(c, s).net);
   function calcCost(c, s) {
     const e = calcEstimate(c, s), w = wasteOf(c), plan = planOf(c), d = plan.days;
     const crew = c.crew || {}, setHand = crew.hand !== undefined && crew.hand !== null && crew.hand !== '';
@@ -245,7 +249,7 @@
       { name: '鉄スクラップ売却（差し引き）', detail: `約${w.iron.toFixed(2)}t × ${yen(s.cScrap)}円`, amount: -w.iron * num(s.cScrap) },
     ];
     const cost = Math.round(rows.reduce((a, r) => a + r.amount, 0));
-    const sales = e.net, profit = sales - cost, margin = sales > 0 ? profit / sales * 100 : 0;
+    const sales = salesOf(c, s), profit = sales - cost, margin = sales > 0 ? profit / sales * 100 : 0;
     const target = Math.min(90, num(s.targetMargin));
     const minPrice = Math.ceil(cost / (1 - target / 100) / 1000) * 1000;
     return { rows, cost, sales, profit, margin, target, minPrice, plan, w, trucks, e };
@@ -340,10 +344,20 @@
     const verdict = r.profit < 0 ? '✕ 赤字' : { good: '◎ 目標以上の利益', mid: '△ 利益が薄い', bad: '✕ 利益が少なすぎる' }[cls];
     const discount = r.sales - r.minPrice;
     const rows = r.rows.map((x) => `<tr><td>${esc(x.name)}<div class="sub">${esc(x.detail)}</div></td><td class="num ${x.amount < 0 ? 'minus' : ''}">${x.amount < 0 ? '−' : ''}${yen(Math.abs(x.amount))}</td></tr>`).join('');
-    $('#profitOut').innerHTML = num(c.floorArea) <= 0 ? '<p class="hint">「情報」で延床面積を入れると、この現場の利益を計算します。</p>' : `
+    if (num(c.floorArea) <= 0) {
+      const sales = salesOf(c, s), spent = Math.round(dispSummary(c).total + laborSummary(c).total + expenseSummary(c).total + leaseSummary(c).total);
+      $('#profitOut').innerHTML = !hasContract(c) ? '<p class="hint">「現場の情報」で請負金額か延床面積を入れると、この現場の利益を計算します。</p>' : `
+        <h2>この現場のお金（今日まで）</h2>
+        <div class="kpis"><div class="kpi"><div class="k">請負金額（税抜）</div><div class="v">¥${yen(sales)}</div></div>
+          <div class="kpi"><div class="k">かかった（処分代・人件費・経費・リース）</div><div class="v">¥${yen(spent)}</div></div>
+          <div class="kpi ${sales - spent < 0 ? 'bad' : 'good'}"><div class="k">今の利益</div><div class="v">${sales - spent < 0 ? '−' : ''}¥${yen(Math.abs(sales - spent))}</div></div></div>
+        <p class="hint">延床面積を入れると、見込みの原価（これからかかる分）も出ます。</p>`;
+      return;
+    }
+    $('#profitOut').innerHTML = `
       <h2>この現場、いくら儲かる？</h2>
       <div class="kpis">
-        <div class="kpi"><div class="k">見積金額（税抜）</div><div class="v">¥${yen(r.sales)}</div></div>
+        <div class="kpi"><div class="k">${hasContract(c) ? '請負金額（税抜）' : '見積金額（税抜）'}</div><div class="v">¥${yen(r.sales)}</div></div>
         <div class="kpi"><div class="k">原価の見込み</div><div class="v">¥${yen(r.cost)}</div></div>
         <div class="kpi ${cls}"><div class="k">粗利（利益）</div><div class="v">¥${yen(r.profit)}</div><div class="k">粗利率 ${r.margin.toFixed(1)}%　<b>${verdict}</b></div></div>
       </div>
@@ -1087,7 +1101,8 @@
     summary: { label: 'まとめ', tabs: ['summary'] },
     waste: { label: '処分', tabs: ['manifest'] },
     money: { label: 'お金', tabs: ['profit', 'expense', 'labor', 'lease'] },
-    docs: { label: '書類', tabs: ['estimate', 'process', 'recycle', 'greeting', 'certificate'] },
+    docs: { label: '書類', tabs: ['process', 'recycle', 'greeting', 'certificate'] },
+    est: { label: '見積', tabs: ['estimate'], hidden: true },
     info: { label: '情報', tabs: ['input', 'schedule'], hidden: true },
   };
   const SECTIONS = {
@@ -1385,6 +1400,7 @@
   function openCaseSheet() {
     $('#caseQuick').reset(); $('#cqStart').value = todayIso();
     document.querySelectorAll('#cqStruct button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'wood'));
+    document.querySelectorAll('#cqTax button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'ex'));
     $('#caseSheet').hidden = false; document.body.classList.add('sheet-open');
     setTimeout(() => $('#cqName').focus(), 60);
   }
@@ -1392,6 +1408,7 @@
   $('#caseSheet').addEventListener('click', (e) => {
     if (e.target.id === 'caseSheet' || e.target.closest('[data-close]')) { closeCaseSheet(); return; }
     const b = e.target.closest('#cqStruct button'); if (b) document.querySelectorAll('#cqStruct button').forEach((x) => x.classList.toggle('on', x === b));
+    const t = e.target.closest('#cqTax button'); if (t) document.querySelectorAll('#cqTax button').forEach((x) => x.classList.toggle('on', x === t));
   });
   $('#caseQuick').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1400,6 +1417,7 @@
       clientName: $('#cqName').value.trim().replace(/様邸$|様$/, ''), siteAddress: $('#cqAddr').value.trim(),
       structure: (document.querySelector('#cqStruct button.on') || {}).dataset?.v || 'wood',
       floorArea: $('#cqArea').value, startDate: $('#cqStart').value, endDate: $('#cqEnd').value,
+      contractAmount: $('#cqAmount').value, contractTax: (document.querySelector('#cqTax button.on') || {}).dataset?.v || 'ex',
     });
     state.cases.unshift(c); state.currentId = c.id; save(); fillForm(caseForm, c); renderAll();
     closeCaseSheet(); openCase(c.id, 'summary');
@@ -1507,6 +1525,7 @@
     ['building', '解体する建物', (c) => [c.siteAddress, STRUCT_S[c.structure], c.floors && c.floors + '階', num(c.floorArea) ? c.floorArea + '㎡' : '', c.builtYear && c.builtYear + '年築'].filter(Boolean).join('・'), (c) => !c.siteAddress || !num(c.floorArea)],
     ['site', '現場の条件', (c) => [c.noHeavy && '重機が入れない', c.narrowRoad && '道路が狭い', num(c.debrisM3) && `残置物${c.debrisM3}㎥`, num(c.blockM) && `ブロック塀${c.blockM}m`, num(c.concreteM2) && `土間${c.concreteM2}㎡`, num(c.trees) && `庭木${c.trees}本`].filter(Boolean).join('・') || 'とくになし', () => false],
     ['asbestos', 'アスベスト', (c) => ASB_S[c.asbestos] + (num(c.asbestosM2) ? `・${c.asbestosM2}㎡` : ''), (c) => c.asbestos === 'unknown'],
+    ['contract', '請負金額', (c) => (hasContract(c) ? `¥${yen(c.contractAmount)}（${c.contractTax === 'in' ? '税込' : '税抜'}）` : ''), (c) => !hasContract(c)],
     ['period', '工期', (c) => (c.startDate ? `${md(c.startDate)}〜${md(c.endDate) || '？'}` : '') + (c.workDays ? `・${c.workDays}日` : ''), (c) => !c.startDate || !c.endDate],
     ['waste', '廃棄物の量の見込み', (c) => [num(c.wConcrete) && `コンクリ${c.wConcrete}t`, num(c.wWood) && `木${c.wWood}t`, num(c.wAsphalt) && `アスファルト${c.wAsphalt}t`, num(c.wMixed) && `混合${c.wMixed}t`].filter(Boolean).join('・'), () => false],
     ['notes', 'メモ', (c) => String(c.notes || '').slice(0, 40), () => false],
@@ -1514,7 +1533,7 @@
   function renderSummary(c) {
     const box = $('#summaryOut'); if (!box) return;
     const [k] = caseStatus(c), pr = period(c), td = todos(c), done = td.filter((x) => x.done).length;
-    const est = calcEstimate(c, state.settings).net, disp = dispSummary(c).total, ex = expenseSummary(c).total, ls = leaseSummary(c).total, lb = laborSummary(c).total;
+    const est = salesOf(c), disp = dispSummary(c).total, ex = expenseSummary(c).total, ls = leaseSummary(c).total, lb = laborSummary(c).total;
     const spent = Math.round(disp + ex + ls + lb), remain = est - spent, pct = est ? Math.min(100, Math.round(spent / est * 100)) : 0;
     const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m)), last = ms.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const tt = ms.filter((m) => qUnitOf(m) !== '㎥').reduce((a, m) => a + num(m.qty), 0);
@@ -1531,7 +1550,7 @@
         <button type="button" class="go" data-act="rec"><b>＋</b>捨てた記録</button>
         <button type="button" data-act="exp"><b>¥</b>経費</button>
         <button type="button" data-act="lab"><b>人</b>人件費</button>
-        <button type="button" data-act="est"><b>見</b>見積書</button>
+        <button type="button" data-info="contract"><b>請</b>請負金額</button>
         ${map ? `<a href="${map}" target="_blank" rel="noopener"><b>地</b>地図</a>` : '<button type="button" data-info="building"><b>地</b>地図</button>'}
       </div>
       <section class="card">
@@ -1545,8 +1564,8 @@
       </section>
       <section class="card tap" data-go="profit">
         <div class="ct">お金<small>今日まで ›</small></div>
-        <div class="m3"><div><span>見積（税抜）</span><b>¥${yen(est)}</b></div><div><span>かかった</span><b>¥${yen(spent)}</b></div><div><span>残り（見込み）</span><b class="${remain < 0 ? 'neg' : 'pos'}">${remain < 0 ? '−' : ''}¥${yen(Math.abs(remain))}</b></div></div>
-        ${est ? `<div class="pbar"><i class="${pct >= 90 ? 'bad' : pct >= 70 ? 'mid' : ''}" style="width:${pct}%"></i></div><p class="lab">見積の${pct}%を使っています（処分代 ¥${yen(disp)}・人件費 ¥${yen(lb)}・経費 ¥${yen(ex)}・リース ¥${yen(ls)}）</p>` : '<p class="lab">延床面積を入れると見積が出ます</p>'}
+        <div class="m3"><div><span>${hasContract(c) ? '請負（税抜）' : '見積（税抜）'}</span><b>¥${yen(est)}</b></div><div><span>かかった</span><b>¥${yen(spent)}</b></div><div><span>残り（見込み）</span><b class="${remain < 0 ? 'neg' : 'pos'}">${remain < 0 ? '−' : ''}¥${yen(Math.abs(remain))}</b></div></div>
+        ${est ? `<div class="pbar"><i class="${pct >= 90 ? 'bad' : pct >= 70 ? 'mid' : ''}" style="width:${pct}%"></i></div><p class="lab">${hasContract(c) ? '請負金額' : '見積'}の${pct}%を使っています（処分代 ¥${yen(disp)}・人件費 ¥${yen(lb)}・経費 ¥${yen(ex)}・リース ¥${yen(ls)}）</p>` : `<p class="lab"><button type="button" class="lnk" data-info="contract">請負金額を入れる ›</button></p>`}${c.wonAt ? `<p class="lab"><button type="button" class="lnk" data-go="estimate">受注した見積書を見る ›</button></p>` : ''}
       </section>
       ${leaseCardHtml(c)}
       <section class="card tap" data-go="manifest">
@@ -1824,7 +1843,8 @@
   });
 
   // ---------- 見積（現場とは別の一覧） ----------
-  let quoteFilter = 'open';
+  let quoteFilter = 'open', qPricesOpen = false;
+  const UNIT_KEYS = [['pWood', '木造'], ['pSteel', '鉄骨造'], ['pRc', 'RC造'], ['pSrc', 'SRC造']];
   const qArmed = {};
   const armTwice = (key, b, label) => {
     if (qArmed[key]) { clearTimeout(qArmed[key]); delete qArmed[key]; return true; }
@@ -1843,6 +1863,9 @@
       <h1 class="q-title">見積</h1>
       <p class="hint">現場を作らずに見積だけ作れます。決まったら「受注 → 現場にする」で現場の一覧へ移ります。</p>
       <button type="button" class="btn go big wide" data-qnew>＋ 新しい見積を作る</button>
+      <details class="card fold q-prices" ${qPricesOpen ? 'open' : ''}><summary>坪単価（見積の基本）<small>${UNIT_KEYS.map(([k, l]) => `${l} ¥${yen(state.settings[k])}`).join('・')}</small></summary>
+        <div class="disp-grid">${UNIT_KEYS.map(([k, l]) => `<label>${l}（円/坪）<input type="number" min="0" inputmode="numeric" data-pp="${k}" value="${esc(state.settings[k] ?? '')}"></label>`).join('')}</div>
+        <p class="hint">ここを変えると、これから作る見積と、坪単価を変えていない見積の金額が変わります。1件だけ変えたいときは、その見積の「かんたん見積もり入力」で変えてください。</p></details>
       <div class="htabs">${[['open', '見積中', open.length], ['won', '受注', won.length], ['lost', '失注', lost.length]].map(([k, l, n]) => `<button type="button" data-qf="${k}" class="${k === quoteFilter ? 'on' : ''}">${l}<em>${n}</em></button>`).join('')}</div>
       ${quoteFilter === 'open' && open.length ? `<p class="sec-label">見積中 ${open.length}件・合計 ¥${yen(open.reduce((a, c) => a + tot(c), 0))}（税込）</p>` : ''}
       <ul class="rows site-rows">${list.map((c) => { const t = tot(c); return `<li><button type="button" class="row" data-qopen="${c.id}"><span class="dot ${c.quote === 'lost' ? 'done' : c.quote ? 'plan' : 'live'}"></span>
@@ -1850,6 +1873,12 @@
         <span class="rchips"><span class="rc ${t ? '' : 'soon'}">${t ? `¥${yen(t)}（税込）` : '金額まだ'}</span><span class="rc">${md(String(c.createdAt || '').slice(0, 10))} 作成</span>${c.wonAt ? `<span class="rc">${md(c.wonAt)} 受注</span>` : ''}</span></span>
         <span class="chev">›</span></button></li>`; }).join('') || `<li class="empty-row">${{ open: '見積中のものはありません。「＋ 新しい見積を作る」から作れます。', won: '受注した見積はまだありません。', lost: '失注した見積はありません。' }[quoteFilter]}</li>`}</ul>`;
   }
+  $('#quotesOut').addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('q-prices')) qPricesOpen = e.target.open; }, true);
+  $('#quotesOut').addEventListener('change', (e) => {
+    const k = e.target.dataset.pp; if (!k) return;
+    state.settings[k] = Math.max(0, num(e.target.value)); save(); fillForm(settingsForm, state.settings); renderAll();
+    toast(`${UNIT_KEYS.find((x) => x[0] === k)[1]}の坪単価を¥${yen(state.settings[k])}にしました`);
+  });
   function openQuote(id) {
     state.currentId = id; save(); fillForm(caseForm, cur()); renderAll(); go('estimate');
   }
@@ -1883,6 +1912,7 @@
     if ((b = e.target.closest('[data-qwin]'))) {
       if (!armTwice('win' + c.id, b, 'もう一度押すと現場にします')) return true;
       delete c.quote; c.wonAt = todayIso(); delete c.status; delete c.doneAt;
+      if (!hasContract(c) && num(c.floorArea)) { c.contractAmount = String(calcEstimate(c, state.settings).net); c.contractTax = 'ex'; }
       save(); renderAll(); openCase(c.id, 'summary'); toast(`「${caseName(c)}」を現場にしました。工期を入れてください`); return true;
     }
     if (e.target.closest('[data-qlost]')) { c.quote = c.quote === 'lost' ? 'open' : 'lost'; save(); renderAll(); toast(c.quote === 'lost' ? '失注にしました' : '見積中に戻しました'); return true; }
@@ -1988,6 +2018,9 @@
     $('#qeBody').innerHTML = `
       <div class="field"><div class="flabel"><i>1</i>建物</div>
         <div class="qe-lab">構造</div><div class="choice">${Object.entries({ wood: '木造', steel: '鉄骨造（S造）', rc: 'RC造', src: 'SRC造' }).map(([k, l]) => qeChip('qstruct', k, l, c.structure === k)).join('')}</div>
+        ${(() => { const base = num(state.settings[{ wood: 'pWood', steel: 'pSteel', rc: 'pRc', src: 'pSrc' }[c.structure]]), adj = c.estAdj && c.estAdj.body !== undefined && c.estAdj.body !== '' && c.estAdj.body !== null;
+          return `<div class="qe-lab">坪単価 <small>（${STRUCT_S[c.structure]}の基本 ¥${yen(base)}）</small>${adj ? ' <button type="button" class="link" data-qunitreset>基本に戻す</button>' : ''}</div>
+          <label class="qe-unit"><input type="number" inputmode="numeric" min="0" data-qunit value="${adj ? esc(c.estAdj.body) : ''}" placeholder="${base}" aria-label="この見積の坪単価"><span>円/坪</span></label>`; })()}
         <div class="qe-lab">用途</div><div class="choice">${USES.map((u) => qeChip('quse', u, u, (c.use || '') === u || (u === '専用住宅' && c.use === '住宅'))).join('')}</div>
         <div class="qe-row"><div><div class="qe-lab">階数</div>${stepper('qfloors', num(c.floors) || 1, '階', 1)}</div>
           <div><div class="qe-lab">高さ（なくてもOK）</div><label class="qe-unit"><input type="number" inputmode="decimal" min="0" step="0.1" data-qf="height" value="${esc(c.height || '')}" placeholder="0"><span>m</span></label></div></div>
@@ -2048,6 +2081,7 @@
     else if ((b = g('qdays'))) c.workDays = step(b, planOf(c).days, 1);
     else if (g('qdaysauto')) c.workDays = '';
     else if ((b = g('qasb'))) c.asbestos = b.dataset.qasb;
+    else if (g('qunitreset')) { setAdj('body', ''); renderQE(); return; }
     else if ((b = g('mod'))) {
       const k = b.dataset.mod; c.qeOn = c.qeOn || {};
       if (k === 'asb') { const onA = c.asbestos === 'level3' || c.asbestos === 'level12'; if (!onA) c.asbPrev = c.asbestos || 'none'; c.asbestos = onA ? (c.asbPrev || 'none') : 'level3'; }
@@ -2063,6 +2097,7 @@
     else c[f] = e.target.value;
     save(); fillForm(caseForm, c); qeFoot();
   });
+  $('#qeSheet').addEventListener('change', (e) => { if (e.target.matches('[data-qunit]')) { setAdj('body', e.target.value.trim()); renderQE(); } });
   $('#qeDone').addEventListener('click', () => { closeQE(); go('estimate'); });
   $('#qeOpen').addEventListener('click', openQE);
 
