@@ -566,7 +566,7 @@ body.sheet-open { overflow: hidden; }
 .hero-grid > div { background: rgba(0,0,0,.14); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
 .hero-grid span { font-size: 11px; opacity: .8; white-space: nowrap; }
 .hero-grid b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.hero-grid small { font-size: 12px; margin-left: 2px; font-weight: 400; }
+.hero-grid small { font-size: 12px; margin-left: 2px; font-weight: 400; display: block; opacity: .8; }
 .hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--go); }
 
 /* ログイン */
@@ -981,3 +981,14 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .ph-tools { display: flex; gap: 8px; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 .ph-tools select { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; font: inherit; padding: 0 8px; }
 .ph-tools .btn { background: rgba(255,255,255,.12); min-height: 44px; display: inline-flex; align-items: center; color: #fff; border-color: rgba(255,255,255,.4); text-decoration: none; }
+
+/* 月ごとの利益 */
+.ms-total b.minus, .mr-top b.minus { color: #ff8a80; }
+.mr-top b.minus { color: var(--bad, #c62828); }
+.ms-pl { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-size: 13px; opacity: .9; flex-wrap: wrap; }
+.ms-pl > span { display: grid; }
+.ms-pl > span:nth-child(2) { align-self: center; }
+.ms-pl b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.mon-seg.seg6 { grid-template-columns: repeat(3, 1fr); }
+.pbar.neg i { background: var(--bad, #c62828); }
+.mon-break .mr-total.on { color: var(--ink); font-weight: 700; }

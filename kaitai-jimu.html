@@ -569,7 +569,7 @@ body.sheet-open { overflow: hidden; }
 .hero-grid > div { background: rgba(0,0,0,.14); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
 .hero-grid span { font-size: 11px; opacity: .8; white-space: nowrap; }
 .hero-grid b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.hero-grid small { font-size: 12px; margin-left: 2px; font-weight: 400; }
+.hero-grid small { font-size: 12px; margin-left: 2px; font-weight: 400; display: block; opacity: .8; }
 .hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--go); }
 
 /* ログイン */
@@ -984,6 +984,17 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 .ph-tools { display: flex; gap: 8px; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 .ph-tools select { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; font: inherit; padding: 0 8px; }
 .ph-tools .btn { background: rgba(255,255,255,.12); min-height: 44px; display: inline-flex; align-items: center; color: #fff; border-color: rgba(255,255,255,.4); text-decoration: none; }
+
+/* 月ごとの利益 */
+.ms-total b.minus, .mr-top b.minus { color: #ff8a80; }
+.mr-top b.minus { color: var(--bad, #c62828); }
+.ms-pl { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-size: 13px; opacity: .9; flex-wrap: wrap; }
+.ms-pl > span { display: grid; }
+.ms-pl > span:nth-child(2) { align-self: center; }
+.ms-pl b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.mon-seg.seg6 { grid-template-columns: repeat(3, 1fr); }
+.pbar.neg i { background: var(--bad, #c62828); }
+.mon-break .mr-total.on { color: var(--ink); font-weight: 700; }
 
 .case-switch select{color:#1d232b;background:#fff}
 .paper th{color:#000}
@@ -3386,13 +3397,13 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const shown = cases.filter((c) => caseStatus(c)[0] === homeFilter);
     const homeTabs = () => `<div class="htabs">${[['live', '工事中'], ['plan', 'これから'], ['done', '完了']].map(([k, l]) => `<button type="button" data-hf="${k}" class="${k === homeFilter ? 'on' : ''}">${l}<em>${cnt[k]}</em></button>`).join('')}</div>`;
     const allY = cases.reduce((s2, c) => s2 + monthDisp(c, ym).cost, 0);
-    const liveN = cases.filter((c) => caseStatus(c)[0] === 'live').length;
+    const md0 = monthData(ym);
     const hr = now.getHours(), hello = hr < 10 ? 'おはようございます' : hr < 18 ? 'おつかれさまです' : 'おつかれさまでした';
     $('#homeOut').innerHTML = `
       <section class="hero">
         <div class="hero-top"><span class="hero-hello">${hello}</span><span class="hero-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）</span></div>
-        <button type="button" class="hero-main" data-act="monthly"><span class="hero-lab">${now.getMonth() + 1}月の処分代</span><b class="hero-big">¥${yen(allY)}</b><span class="hero-link">現場ごとに見る ›</span></button>
-        <div class="hero-grid"><div><span>処分した量</span><b>${tTxt(allT)}</b></div><div><span>工事中の現場</span><b>${liveN}<small>件</small></b></div><div><span>全部の現場</span><b>${cases.length}<small>件</small></b></div></div>
+        <button type="button" class="hero-main" data-act="monthly"><span class="hero-lab">${now.getMonth() + 1}月の利益</span><b class="hero-big">${md0.profit < 0 ? '−' : ''}¥${yen(Math.abs(md0.profit))}</b><span class="hero-link">現場ごとに見る ›</span></button>
+        <div class="hero-grid"><div><span>売上（税抜）</span><b>¥${yen(md0.sales)}</b></div><div><span>かかったお金</span><b>¥${yen(md0.total)}</b></div><div><span>処分代</span><b>¥${yen(allY)}</b><small>${tTxt(allT)}</small></div></div>
       </section>
       ${alerts.length ? `<button type="button" class="alert-pill" data-alerts><span>⚠ 注意が ${alerts.length}件 あります</span><span>${alertsOpen ? '閉じる' : '見る ›'}</span></button>
         ${alertsOpen ? `<ul class="alert-list">${alerts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '<p class="ok-line">✓ 今日の注意はありません</p>'}
@@ -3635,7 +3646,9 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
 
 
   // ---------- 月ごとのお金（現場ごと） ----------
-  let monthlyYm = null, monthlyKey = 'disp';
+  let monthlyYm = null, monthlyKey = 'profit';
+  // 売上（請負金額・税抜）は、現場が終わる月に数える。終わる日が未入力の現場はまだ数えない
+  const salesMonth = (c) => (hasContract(c) && !c.quote ? String(c.endDate || '').slice(0, 7) : '');
   function monthData(ym) {
     const rows = state.cases.map((c) => {
       const ms = manifestsOf(c).filter((m) => num(m.qty) > 0 && !tooHeavy(m) && String(m.date || '').slice(0, 7) === ym);
@@ -3643,10 +3656,11 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       const exp = expensesOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + num(x.amount), 0);
       const lease = leaseShares(c).reduce((a, x) => a + (x.months[ym] || 0), 0);
       const labor = Math.round(laborDays(c).filter((x) => x.date.slice(0, 7) === ym).reduce((a, x) => a + x.amt, 0));
-      return { c, disp: Math.round(disp), labor, exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total: Math.round(disp + labor + exp + lease) };
-    }).filter((r) => r.total > 0 || r.n > 0);
+      const total = Math.round(disp + labor + exp + lease), sales = salesMonth(c) === ym ? salesOf(c) : 0;
+      return { c, disp: Math.round(disp), labor, exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total, sales, profit: sales - total };
+    }).filter((r) => r.total > 0 || r.n > 0 || r.sales > 0);
     const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
-    return { rows, disp: sum('disp'), labor: sum('labor'), exp: sum('exp'), lease: sum('lease'), total: sum('total'), t: sum('t') };
+    return { rows, disp: sum('disp'), labor: sum('labor'), exp: sum('exp'), lease: sum('lease'), total: sum('total'), t: sum('t'), sales: sum('sales'), profit: sum('profit') };
   }
   function monthsWithData() {
     const set = new Set([todayIso().slice(0, 7)]);
@@ -3655,6 +3669,7 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
       expensesOf(c).forEach((x) => x.date && set.add(x.date.slice(0, 7)));
       laborDays(c).forEach((x) => set.add(x.date.slice(0, 7)));
       leaseShares(c).forEach((x) => Object.keys(x.months).forEach((k) => set.add(k)));
+      if (salesMonth(c) && salesMonth(c) <= todayIso().slice(0, 7)) set.add(salesMonth(c));
     });
     return [...set].sort();
   }
@@ -3663,29 +3678,33 @@ button.hero-main { all: unset; display: grid; gap: 2px; cursor: pointer; margin:
     const months = monthsWithData(); if (!monthlyYm || !months.includes(monthlyYm)) monthlyYm = months[months.length - 1];
     const i = months.indexOf(monthlyYm), d = monthData(monthlyYm);
     const [y, mo] = monthlyYm.split('-').map(Number);
-    const KEYS = [['disp', '処分代'], ['labor', '人件費'], ['exp', '経費'], ['lease', 'リース'], ['total', '合計']];
+    const KEYS = [['profit', '利益'], ['sales', '売上'], ['total', 'かかった'], ['disp', '処分代'], ['labor', '人件費'], ['exp', '経費']];
+    if (!KEYS.some((k) => k[0] === monthlyKey)) monthlyKey = 'profit';
     const rows = d.rows.slice().sort((a, b) => b[monthlyKey] - a[monthlyKey] || b.total - a.total);
-    const max = Math.max(1, ...rows.map((r) => r[monthlyKey]));
+    const max = Math.max(1, ...rows.map((r) => Math.abs(r[monthlyKey])));
+    const sy = (v) => `${v < 0 ? '−' : ''}¥${yen(Math.abs(v))}`;
     box.innerHTML = `
       <button type="button" class="back" data-mgo="home">‹ ホーム</button>
       <div class="mon-nav">
         <button type="button" class="mon-arrow" data-mym="${months[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="前の月">‹</button>
-        <h1 class="mon-title">${y}年${mo}月<small>のお金（現場ごと）</small></h1>
+        <h1 class="mon-title">${y}年${mo}月<small>の利益（現場ごと）</small></h1>
         <button type="button" class="mon-arrow" data-mym="${months[i + 1] || ''}" ${i < months.length - 1 ? '' : 'disabled'} aria-label="次の月">›</button>
       </div>
       <section class="mon-sum">
-        <div class="ms-total"><span>全部の現場の合計</span><b>¥${yen(d.total)}</b></div>
+        <div class="ms-total"><span>この月の利益</span><b class="${d.profit < 0 ? 'minus' : ''}">${sy(d.profit)}</b></div>
+        <div class="ms-pl"><span>売上（税抜）<b>¥${yen(d.sales)}</b></span><span>−</span><span>かかったお金<b>¥${yen(d.total)}</b></span></div>
         <div class="ms-grid"><div><span>処分代</span><b>¥${yen(d.disp)}</b><small>${tTxt(d.t)}</small></div><div><span>人件費</span><b>¥${yen(d.labor)}</b></div><div><span>経費</span><b>¥${yen(d.exp)}</b></div><div><span>リース</span><b>¥${yen(d.lease)}</b></div></div>
       </section>
-      <div class="seg4 seg5 mon-seg">${KEYS.map(([k, l]) => `<button type="button" data-mkey="${k}" class="${k === monthlyKey ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg4 mon-seg seg6">${KEYS.map(([k, l]) => `<button type="button" data-mkey="${k}" class="${k === monthlyKey ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="sec-label">${KEYS.find((x) => x[0] === monthlyKey)[1]}が多い順</p>
       ${rows.length ? `<ul class="rows mon-rows">${rows.map((r) => `<li><button type="button" class="mrow" data-mopen="${r.c.id}">
-        <span class="mr-top"><span class="mr-name">${esc(caseName(r.c))}<small>${esc(r.c.siteAddress || '')}</small></span><b>¥${yen(r[monthlyKey])}</b><span class="chev">›</span></span>
-        <span class="pbar"><i style="width:${Math.round(r[monthlyKey] / max * 100)}%"></i></span>
-        <span class="mon-break"><span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'labor' ? 'on' : ''}">人件費 ¥${yen(r.labor)}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span>${monthlyKey !== 'total' ? `<span class="mr-total">合計 ¥${yen(r.total)}</span>` : ''}</span>
+        <span class="mr-top"><span class="mr-name">${esc(caseName(r.c))}<small>${esc(r.c.siteAddress || '')}</small></span><b class="${r[monthlyKey] < 0 ? 'minus' : ''}">${sy(r[monthlyKey])}</b><span class="chev">›</span></span>
+        <span class="pbar ${r[monthlyKey] < 0 ? 'neg' : ''}"><i style="width:${Math.round(Math.abs(r[monthlyKey]) / max * 100)}%"></i></span>
+        <span class="mon-break">${r.sales ? `<span class="${monthlyKey === 'sales' ? 'on' : ''}">売上 ¥${yen(r.sales)}</span>` : ''}<span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'labor' ? 'on' : ''}">人件費 ¥${yen(r.labor)}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span><span class="mr-total ${monthlyKey === 'total' ? 'on' : ''}">かかった ¥${yen(r.total)}</span>${monthlyKey !== 'profit' && r.sales ? `<span class="mr-total">利益 ${sy(r.profit)}</span>` : ''}</span>
       </button></li>`).join('')}</ul>`
         : '<p class="empty-row card">この月の記録はまだありません。</p>'}
-      <p class="hint">処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
+      ${(() => { const nd = state.cases.filter((c) => hasContract(c) && !c.quote && !c.endDate); return nd.length ? `<p class="callout">終わる日が未入力の現場が<b>${nd.length}件</b>あります（請負 税抜 ¥${yen(nd.reduce((a, c) => a + salesOf(c), 0))}）。現場の「終わる日」を入れると、その月の売上に入ります。</p>` : ''; })()}
+      <p class="hint">売上は請負金額（税抜）を現場が終わる月に数えます。処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
   }
   $('#monthlyOut').addEventListener('click', (e) => {
     let b;
