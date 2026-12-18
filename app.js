@@ -1551,7 +1551,9 @@
       const exp = expensesOf(c).filter((x) => String(x.date || '').slice(0, 7) === ym).reduce((a, x) => a + num(x.amount), 0);
       const lease = leaseShares(c).reduce((a, x) => a + (x.months[ym] || 0), 0);
       const labor = Math.round(laborDays(c).filter((x) => x.date.slice(0, 7) === ym).reduce((a, x) => a + x.amt, 0));
-      const total = Math.round(disp + labor + exp + lease), sales = salesMonth(c) === ym ? salesOf(c) : 0;
+      // 今月まで（今月をふくむ）の売上は、着工した現場（工事中・完了）だけ。まだ「これから」の現場は先の月の予定としてだけ数える
+      const started = caseStatus(c)[0] !== 'plan' || ym > todayIso().slice(0, 7);
+      const total = Math.round(disp + labor + exp + lease), sales = salesMonth(c) === ym && started ? salesOf(c) : 0;
       return { c, disp: Math.round(disp), labor, exp: Math.round(exp), lease: Math.round(lease), t, n: ms.length, total, sales, profit: sales - total };
     }).filter((r) => r.total > 0 || r.n > 0 || r.sales > 0);
     const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
@@ -1599,7 +1601,7 @@
       </button></li>`).join('')}</ul>`
         : '<p class="empty-row card">この月の記録はまだありません。</p>'}
       ${(() => { const nd = state.cases.filter((c) => hasContract(c) && !c.quote && !c.endDate && !c.startDate); return nd.length ? `<p class="callout">始まる日も終わる日も未入力の現場が<b>${nd.length}件</b>あります（請負 税抜 ¥${yen(nd.reduce((a, c) => a + salesOf(c), 0))}）。日にちを入れると、その月の売上に入ります。</p>` : ''; })()}
-      <p class="hint">売上は請負金額（税抜）を現場が終わる月に数えます（終わる日が未入力なら始まる月）。処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
+      <p class="hint">売上は請負金額（税抜）を現場が終わる月に数えます（終わる日が未入力なら始まる月）。今月の売上は、着工した現場（工事中・完了）だけです。処分代は捨てた日、人件費は入った日、経費は使った日、リースはリース会社の締めの月で数えています。現場を押すと、その現場のまとめが開きます。</p>`;
   }
   $('#monthlyOut').addEventListener('click', (e) => {
     let b;
