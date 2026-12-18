@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カイタイ事務｜解体業の事務を、スマホひとつで</title>
+<meta name="description" content="解体業専用の事務アプリ。現場ごとの利益がその日にわかる。LINEで送るだけで処分を記録、見積書・届出・挨拶文も自動でPDF。月4,268円（税込）。">
+<meta property="og:title" content="カイタイ事務｜解体業の事務を、スマホひとつで">
+<meta property="og:description" content="現場ごとの利益が、その日にわかる。解体業専用の事務アプリ。">
+<meta property="og:image" content="https://koushou0624-eng.github.io/-/intro/yard.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f2f0eb; --panel: #fff; --soft: #ebe8e1; --line: #ddd8ce; --ink: #1a1c20; --muted: #5e636b;
+  --brand: #1d3b63; --brand-soft: #e3eaf4; --go: #f6b400; --ok: #1f7a46; --ok-soft: #e2f1e8; --bad: #c0322a; --line-green: #06c755;
+  --font: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.75; font-size: 16px; }
+img { max-width: 100%; display: block; }
+a { color: var(--brand); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 26px; border-radius: 12px; font-weight: 700; font-size: 17px; text-decoration: none; border: 0; }
+.btn.go { background: var(--go); color: var(--ink); box-shadow: 0 2px 0 #c99300; }
+.btn.ghost { background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.7); }
+.btn.navy { background: var(--brand); color: #fff; }
+
+/* ヘッダー */
+.top { position: sticky; top: 0; z-index: 5; background: rgba(242,240,235,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+.logo img { width: 32px; height: 32px; border-radius: 8px; }
+.top .btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
+
+/* ファーストビュー */
+.hero { position: relative; color: #fff; background: #1d3b63 url(intro/yard.jpg) center/cover no-repeat; }
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,30,52,.78) 0%, rgba(16,30,52,.88) 100%); }
+.hero .wrap { position: relative; padding: 64px 20px 72px; display: grid; gap: 40px; align-items: center; }
+.eyebrow { display: inline-block; background: var(--go); color: var(--ink); font-weight: 800; font-size: 13px; padding: 4px 12px; border-radius: 99px; }
+.hero h1 { font-size: clamp(30px, 7.4vw, 50px); line-height: 1.3; margin: 16px 0 14px; letter-spacing: .01em; }
+.hero h1 em { font-style: normal; color: var(--go); }
+.hero p.lead { font-size: 17px; margin: 0 0 26px; opacity: .95; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .note { font-size: 13px; opacity: .8; margin-top: 14px; }
+@media (min-width: 860px) { .hero .wrap { grid-template-columns: 1.1fr .9fr; padding: 88px 20px 96px; } }
+
+/* 画面の見本（スマホ） */
+.phone { width: min(320px, 100%); margin: 0 auto; background: var(--bg); color: var(--ink); border-radius: 28px; border: 8px solid #0d1726; box-shadow: 0 20px 50px rgba(0,0,0,.35); padding: 16px 14px 18px; font-size: 13px; line-height: 1.5; }
+.phone .ttl { font-weight: 800; font-size: 14px; text-align: center; margin-bottom: 10px; }
+.card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 2px rgba(20,24,30,.06); }
+.big-profit { text-align: center; }
+.big-profit small { color: var(--muted); }
+.big-profit b { display: block; font-size: 30px; color: var(--ok); letter-spacing: .01em; }
+.calc { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px; text-align: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.calc b { display: block; color: var(--ink); font-size: 14px; }
+.site { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-top: 1px solid var(--soft); }
+.site:first-child { border-top: 0; }
+.site span { font-weight: 700; }
+.site small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+.site b { color: var(--ok); }
+.site b.minus { color: var(--bad); }
+.phone .card + .card { margin-top: 10px; }
+
+/* セクション共通 */
+section { padding: 72px 0; }
+.sec-head { text-align: center; margin-bottom: 36px; }
+.sec-head .kicker { color: var(--brand); font-weight: 800; font-size: 14px; letter-spacing: .08em; }
+.sec-head h2 { font-size: clamp(24px, 5.6vw, 34px); line-height: 1.4; margin: 6px 0 0; }
+.sec-head p { color: var(--muted); margin: 12px auto 0; max-width: 640px; }
+
+/* 困りごと */
+.pains { display: grid; gap: 14px; }
+.pain { background: var(--panel); border-radius: 14px; padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); }
+.pain .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #fde9e7; color: var(--bad); display: grid; place-items: center; font-weight: 900; }
+.pain p { margin: 0; font-weight: 700; }
+.pain small { display: block; color: var(--muted); font-weight: 400; }
+@media (min-width: 760px) { .pains { grid-template-columns: repeat(3, 1fr); } }
+.arrow { text-align: center; margin: 30px 0 0; font-size: 20px; font-weight: 800; }
+.arrow em { font-style: normal; background: linear-gradient(transparent 60%, #ffe28a 60%); }
+
+/* できること */
+.feat-bg { background: var(--panel); }
+.feats { display: grid; gap: 18px; }
+.feat { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: var(--bg); }
+.feat .num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; font-size: 15px; }
+.feat h3 { font-size: 19px; line-height: 1.45; margin: 12px 0 6px; }
+.feat p { margin: 0; color: var(--muted); font-size: 15px; }
+.feat.main { background: var(--brand); color: #fff; border-color: var(--brand); }
+.feat.main .num { background: var(--go); color: var(--ink); }
+.feat.main p { color: rgba(255,255,255,.85); }
+.line-chip { display: inline-block; background: var(--line-green); color: #fff; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 6px; margin-right: 4px; }
+@media (min-width: 760px) { .feats { grid-template-columns: repeat(2, 1fr); } .feat.main { grid-column: 1 / -1; } }
+@media (min-width: 980px) { .feats { grid-template-columns: repeat(3, 1fr); } }
+
+/* LINE の見本 */
+.chat { margin-top: 16px; background: #8cabd9; border-radius: 14px; padding: 14px; display: grid; gap: 8px; max-width: 420px; }
+.bubble { max-width: 85%; padding: 8px 12px; border-radius: 16px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.bubble.me { justify-self: end; background: #8de055; border-top-right-radius: 4px; }
+.bubble.bot { justify-self: start; background: #fff; border-top-left-radius: 4px; }
+
+/* 使い方 */
+.steps { display: grid; gap: 14px; counter-reset: s; }
+.step { background: var(--panel); border-radius: 14px; padding: 20px; border: 1px solid var(--line); position: relative; padding-left: 70px; }
+.step::before { counter-increment: s; content: counter(s); position: absolute; left: 20px; top: 20px; width: 34px; height: 34px; border-radius: 50%; background: var(--go); font-weight: 900; display: grid; place-items: center; }
+.step h3 { margin: 2px 0 4px; font-size: 18px; }
+.step p { margin: 0; color: var(--muted); font-size: 15px; }
+@media (min-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+
+/* 実績 */
+.proof { background: var(--brand); color: #fff; }
+.proof .sec-head .kicker { color: var(--go); }
+.proof .sec-head p { color: rgba(255,255,255,.8); }
+.stats { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.stat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 20px; text-align: center; }
+.stat b { display: block; font-size: 28px; color: var(--go); }
+.stat span { font-size: 14px; opacity: .9; }
+
+/* 料金 */
+.plans { display: grid; gap: 18px; max-width: 760px; margin: 0 auto; }
+.plan { background: var(--panel); border-radius: 18px; padding: 28px 24px; border: 2px solid var(--line); text-align: center; position: relative; }
+.plan.best { border-color: var(--go); }
+.plan .tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--go); font-weight: 800; font-size: 13px; padding: 3px 14px; border-radius: 99px; white-space: nowrap; }
+.plan h3 { margin: 0; font-size: 18px; }
+.plan .price { font-size: 40px; font-weight: 800; line-height: 1.2; margin: 10px 0 0; }
+.plan .price small { font-size: 16px; }
+.plan .tax { color: var(--muted); font-size: 14px; margin: 2px 0 16px; }
+.plan ul { text-align: left; padding: 0; margin: 0 0 20px; list-style: none; font-size: 15px; }
+.plan li { padding: 6px 0 6px 26px; position: relative; border-top: 1px solid var(--soft); }
+.plan li::before { content: "✓"; position: absolute; left: 4px; color: var(--ok); font-weight: 900; }
+.plan .btn { width: 100%; }
+@media (min-width: 760px) { .plans { grid-template-columns: 1fr 1fr; } }
+.price-note { text-align: center; color: var(--muted); font-size: 14px; margin-top: 18px; }
+
+/* よくある質問 */
+.faq { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+details { background: var(--panel); border-radius: 12px; border: 1px solid var(--line); padding: 0 18px; }
+summary { cursor: pointer; font-weight: 700; padding: 16px 0; list-style: none; position: relative; padding-right: 28px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "＋"; position: absolute; right: 0; top: 15px; color: var(--brand); font-weight: 900; }
+details[open] summary::after { content: "－"; }
+details p { margin: 0 0 16px; color: var(--muted); }
+
+/* 最後の呼びかけ */
+.final { text-align: center; background: var(--panel); }
+.final h2 { font-size: clamp(24px, 5.6vw, 34px); line-height: 1.4; margin: 0 0 12px; }
+.final p { color: var(--muted); margin: 0 0 26px; }
+footer { padding: 30px 0 40px; text-align: center; color: var(--muted); font-size: 13px; }
+footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><img src="icons/icon-192.png" alt="">カイタイ事務</a>
+    <a class="btn navy" href="./">はじめる</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">解体業 専用の事務アプリ</span>
+      <h1>この現場、<br>いくら<em>儲かった？</em><br>その日にわかる。</h1>
+      <p class="lead">人工・ダンプ・リース・処分代を現場ごとに積み上げて、月ごとの利益がスマホでひと目。見積書や届出の書類も、入力1回で全部そろいます。</p>
+      <div class="cta">
+        <a class="btn go" href="./">登録してはじめる</a>
+        <a class="btn ghost" href="#price">料金を見る</a>
+      </div>
+      <p class="note">スマホ・パソコンどちらでも。アプリのインストールは不要です。</p>
+    </div>
+    <div class="phone" aria-label="アプリの画面の見本">
+      <div class="ttl">‹　12月の利益（現場ごと）　›</div>
+      <div class="card big-profit">
+        <small>この月の利益</small>
+        <b>¥4,286,500</b>
+        <div class="calc"><div>売上<b>¥7,350,000</b></div><div>−</div><div>かかったお金<b>¥3,063,500</b></div></div>
+      </div>
+      <div class="card">
+        <div class="site"><span>〇〇町 木造2階<small>人件費 ¥432,000・ダンプ ¥87,000</small></span><b>+¥1,981,000</b></div>
+        <div class="site"><span>△△区 RC解体<small>人件費 ¥576,000・リース ¥60,800</small></span><b>+¥1,723,200</b></div>
+        <div class="site"><span>□□市 外構撤去<small>人件費 ¥270,000・チャーター ¥50,000</small></span><b>+¥582,300</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">こんなこと、ありませんか？</div>
+      <h2>現場は回ってる。<br>でも、儲かってるかは月末までわからない。</h2>
+    </div>
+    <div class="pains">
+      <div class="pain"><div class="ic">!</div><p>どの現場で儲かって、どこで赤字か分からない<small>請求書が全部そろうまで、結果が見えない</small></p></div>
+      <div class="pain"><div class="ic">!</div><p>現場から帰ってから、夜に事務作業<small>見積書・届出・挨拶文を毎回手で作っている</small></p></div>
+      <div class="pain"><div class="ic">!</div><p>マニフェストやリースの管理が紙とExcel<small>返送漏れ、リースの返し忘れで損をしている</small></p></div>
+    </div>
+    <p class="arrow">カイタイ事務なら、<em>現場から送るだけ</em>で全部まとまります。</p>
+  </div>
+</section>
+
+<section class="feat-bg">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">できること</div>
+      <h2>解体の事務に必要なものを、ひとつに。</h2>
+    </div>
+    <div class="feats">
+      <div class="feat main">
+        <span class="num">1</span>
+        <h3>現場ごと・月ごとの利益が、その日にわかる</h3>
+        <p>売上から、人件費（人工）・自社ダンプ・チャーター・リース・処分代・経費を引いて、現場ごとの利益を自動で計算。月の合計と1年の売上グラフも出ます。「今月はいくら残ったか」が、月末を待たずに分かります。</p>
+      </div>
+      <div class="feat">
+        <span class="num">2</span>
+        <h3><span class="line-chip">LINE</span>送るだけで記録</h3>
+        <p>運転手さんや職人さんは、いつものLINEで「現場名・品目・台数」を送るだけ。新しいアプリを覚えてもらう必要はありません。現場写真もLINEで送れます。</p>
+        <div class="chat" aria-label="LINEの見本">
+          <div class="bubble me">住吉区 シバ 3t</div>
+          <div class="bubble bot">住吉区の現場に記録しました</div>
+        </div>
+      </div>
+      <div class="feat">
+        <span class="num">3</span>
+        <h3>書類はボタンひとつでPDF</h3>
+        <p>見積書・工程表・建設リサイクル法の届出下書き・近隣挨拶文・取毀証明書。物件情報を1回入れれば、そのまま印刷できる形で出ます。</p>
+      </div>
+      <div class="feat">
+        <span class="num">4</span>
+        <h3>マニフェストの返送漏れを警告</h3>
+        <p>全現場のマニフェストをまとめて管理。期限が近いものはお知らせ。年1回の交付等状況報告書の集計もすぐ終わります。</p>
+      </div>
+      <div class="feat">
+        <span class="num">5</span>
+        <h3>リースの「月極に切り替わる日」が分かる</h3>
+        <p>重機・ダンプのリースを日割り・月極で自動計算。「あと2日で月極」「あと2日借りた方が安い」をお知らせして、損な返し方を防ぎます。</p>
+      </div>
+      <div class="feat">
+        <span class="num">6</span>
+        <h3>会社のみんなで同じデータ</h3>
+        <p>社長・事務員・現場の人で同じデータを見られます。招待リンクを送るだけでメンバーを追加。スマホでもパソコンでも使えます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="proof">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">現場で使われています</div>
+      <h2>解体会社が、自分の会社のために作りました。</h2>
+      <p>机の上で考えたソフトではありません。実際の解体会社が、毎日の段取りと事務に使いながら作り込んでいます。</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>毎日</b><span>現場の段取りをそのまま記録</span></div>
+      <div class="stat"><b>30現場以上</b><span>同時に管理（1社での実績）</span></div>
+      <div class="stat"><b>工程表まで</b><span>見積書・届出・挨拶文・取毀証明書をPDFで</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">はじめ方</div>
+      <h2>3ステップで、今日から使えます。</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>登録する</h3><p>メールアドレスとパスワードで登録して、会社名を入れるだけ。</p></div>
+      <div class="step"><h3>現場を入れる</h3><p>現場名・金額・着工日を入れます。最初の入力はお手伝いします。</p></div>
+      <div class="step"><h3>LINEで送る</h3><p>現場の人が、その日の段取りや処分をLINEで送れば、利益が自動で出ます。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="price" class="feat-bg">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">料金</div>
+      <h2>事務員さんの残業1日分より安く。</h2>
+      <p>全部の機能が使えます。現場の数・メンバーの人数は無制限です。</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3>月払い</h3>
+        <div class="price">3,880<small>円＋税／月</small></div>
+        <div class="tax">税込 4,268円</div>
+        <ul><li>全部の機能</li><li>現場・メンバー無制限</li><li>いつでも解約できる</li></ul>
+        <a class="btn navy" href="./">月払いではじめる</a>
+      </div>
+      <div class="plan best">
+        <span class="tag">2か月分おトク</span>
+        <h3>年払い</h3>
+        <div class="price">38,800<small>円＋税／年</small></div>
+        <div class="tax">税込 42,680円（月あたり 3,557円）</div>
+        <ul><li>全部の機能</li><li>現場・メンバー無制限</li><li>12か月分が10か月分の料金</li></ul>
+        <a class="btn go" href="./">年払いではじめる</a>
+      </div>
+    </div>
+    <p class="price-note">お支払いはクレジットカード（Stripe）。登録のあと、アプリの画面からお支払いできます。</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">よくある質問</div>
+      <h2>ご不明な点はこちら</h2>
+    </div>
+    <div class="faq">
+      <details><summary>パソコンが苦手でも使えますか？</summary><p>スマホで、ボタンを押すだけで使えるように作っています。現場の人はLINEで送るだけなので、新しく覚えることはほとんどありません。最初の設定はお手伝いします。</p></details>
+      <details><summary>解約したらデータは消えますか？</summary><p>消えません。お支払いが止まっている間は使えなくなりますが、再開すれば前のまま使えます。</p></details>
+      <details><summary>何人で使えますか？</summary><p>人数の制限はありません。招待リンクを送るだけで、社員さんや事務員さんを追加できます。LINEでの記録も、人数に関係なく使えます。</p></details>
+      <details><summary>今使っているExcelのデータは移せますか？</summary><p>現場の一覧などはお手伝いして移せます。また、アプリのデータはExcelやPDFで取り出せます。</p></details>
+      <details><summary>スマホにアプリを入れる必要はありますか？</summary><p>いりません。ブラウザ（Safari・Chrome）で開くだけで使えます。ホーム画面に追加すれば、アプリのように開けます。</p></details>
+      <details><summary>解約はいつでもできますか？</summary><p>はい。アプリの設定画面から、いつでも解約できます。解約しても、お支払い済みの期間の終わりまでは使えます。</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>今月、いくら残るか。<br>スマホで見てみませんか？</h2>
+    <p>登録は1分。解体業のための事務アプリです。</p>
+    <a class="btn go" href="./">登録してはじめる</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© カイタイ事務</div>
+</footer>
+
+</body>
+</html>
