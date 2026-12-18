@@ -19,7 +19,7 @@
   }
 
   let meta = loadMeta(); // { userId, lastPull, synced: { 'kind:id': 内容 } }
-  let user = null, company = null, pushTimer = null, pushing = false, again = false, pulling = false, lastMerged = 0, offlineMode = false, retryCompany = 0;
+  let user = null, company = null, locked = false, pushTimer = null, pushing = false, again = false, pulling = false, lastMerged = 0, offlineMode = false, retryCompany = 0;
   const parseJ = (j) => { try { return j === undefined ? undefined : JSON.parse(j); } catch (_) { return undefined; } };
 
   function loadMeta() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || { synced: {} }; } catch (_) { return { synced: {} }; } }
@@ -39,7 +39,7 @@
 
   // ---------- 送る ----------
   async function push() {
-    if (!user || !company) return;
+    if (!user || !company || locked) return;
     if (pushing) { again = true; return; }
     pushing = true; again = false;
     try {
@@ -103,7 +103,7 @@
 
   // ---------- 受け取る ----------
   async function pull({ initial = false } = {}) {
-    if (!user || !company || pulling) return;
+    if (!user || !company || pulling || locked) return;
     pulling = true;
     try {
       let q = sb.from('kj_docs').select('kind,id,data,deleted,updated_at').eq('company_id', company.id).order('updated_at', { ascending: true });
@@ -236,6 +236,7 @@
         meta.companyId = company.id; saveMeta(); migrated = true;
       } else if (meta.companyId !== company.id) { meta.companyId = company.id; meta.synced = {}; meta.lastPull = null; saveMeta(); }
       $('#companyOverlay').hidden = true;
+      if (!(await checkBilling())) { renderCompanyBox(list); return; }
       renderCompanyBox(list);
       renderLineIn();
       await pull({ initial: !meta.lastPull });
@@ -250,6 +251,42 @@
     }
   }
   function alertBox(msg) { const el = $('#companyError'); el.textContent = msg; }
+
+  // ---------- お支払い ----------
+  // お支払いのしくみがオンで、この会社が払っていない（期限切れ）ときは、お支払いの画面だけを出す
+  const bill = cfg.billing || {};
+  const payUrl = (base) => {
+    if (!base) return '#';
+    const u = new URL(base);
+    u.searchParams.set('client_reference_id', company.id);
+    if (user && user.email) u.searchParams.set('prefilled_email', user.email);
+    return u.toString();
+  };
+  const jpDate = (v) => { const d = new Date(v); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; };
+  async function checkBilling() {
+    let info = null;
+    try { const { data, error } = await sb.rpc('kj_billing_info', { p_company: company.id }); if (!error) info = data; } catch (_) { /* つながらないときは止めない */ }
+    const box = $('#billingBox');
+    if (!info || !info.enabled) { box.hidden = true; locked = false; $('#payOverlay').hidden = true; return true; }
+    box.hidden = false;
+    const planName = info.plan === 'yearly' ? '年払い' : info.plan === 'monthly' ? '月払い' : '';
+    $('#billingText').textContent = info.status === 'free' ? 'この会社は無料でお使いいただけます。'
+      : info.active ? `${planName ? planName + '・' : ''}${info.paid_until ? jpDate(info.paid_until) + 'まで使えます' : '支払い中'}${info.status === 'canceled' ? '（解約済み）' : ''}`
+      : 'お支払いが止まっています。';
+    $('#billingPortal').hidden = !bill.portalUrl || info.status === 'free' || company.role !== 'owner';
+    if (bill.portalUrl) $('#billingPortal').href = bill.portalUrl;
+    if (info.active) { locked = false; $('#payOverlay').hidden = true; return true; }
+    locked = true;
+    const owner = company.role === 'owner';
+    $('#payOwner').hidden = !owner; $('#payMember').hidden = owner;
+    $('#payMonthly').href = payUrl(bill.monthlyUrl); $('#payYearly').href = payUrl(bill.yearlyUrl);
+    $('#payLead').textContent = info.status === 'none' ? 'カイタイ事務は月額または年額のお支払いで使えます。お支払いが済むと、すぐに使えるようになります。'
+      : 'お支払いの期限が過ぎています。お支払いを続けると、前のまま使えます。';
+    $('#payOverlay').hidden = false;
+    return false;
+  }
+  $('#payReload').addEventListener('click', () => { if (user) chooseCompany(); });
+  $('#payLogout').addEventListener('click', () => $('#logoutBtn').click());
 
   function showCompanySetup() {
     $('#companyOverlay').hidden = false;
@@ -401,7 +438,8 @@
 
   $('#logoutBtn').addEventListener('click', async () => {
     await sb.auth.signOut();
-    user = null; company = null;
+    user = null; company = null; locked = false;
+    $('#payOverlay').hidden = true; $('#billingBox').hidden = true;
     $('#cloudBox').hidden = true;
     $('#lineBox').hidden = true;
     $('#companyBox').hidden = true;

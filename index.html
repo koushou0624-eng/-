@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261218c">
+<link rel="stylesheet" href="style.css?v=20261218d">
 </head>
 <body>
 <!-- オープニング動画 -->
@@ -102,6 +102,22 @@
       <button class="btn ghost" type="submit">参加する</button>
     </form>
     <p id="companyError" class="login-error" role="alert"></p>
+  </div>
+</div>
+
+<div id="payOverlay" class="login" hidden>
+  <div class="login-card">
+    <h1>お支払い</h1>
+    <p class="hint" id="payLead">カイタイ事務は月額または年額のお支払いで使えます。お支払いが済むと、すぐに使えるようになります。</p>
+    <div id="payOwner">
+      <a id="payMonthly" class="btn big pay-btn" href="#" target="_blank" rel="noopener">月払い　月 3,880円＋税（4,268円）</a>
+      <a id="payYearly" class="btn ghost big pay-btn" href="#" target="_blank" rel="noopener">年払い　年 38,800円＋税（42,680円）<small>2か月分おトク</small></a>
+      <p class="hint">カード払い（Stripe）のページが開きます。解約はいつでもできます。</p>
+    </div>
+    <p id="payMember" class="hint" hidden>この会社はお支払いが止まっています。会社の代表の方にお支払いをお願いしてください。</p>
+    <button type="button" id="payReload" class="btn ghost">お支払いが済んだら、ここを押す</button>
+    <p class="hint">データは消えていません。お支払いが済むと、前のまま使えます。</p>
+    <button type="button" id="payLogout" class="link">ログアウト</button>
   </div>
 </div>
 
@@ -369,6 +385,11 @@
       </div>
       <p id="companyMsg" class="hint" role="status"></p>
     </fieldset>
+    <fieldset id="billingBox" class="cloudbox" hidden>
+      <legend>お支払い</legend>
+      <p id="billingText"></p>
+      <a id="billingPortal" class="btn ghost small" href="#" target="_blank" rel="noopener" hidden>カードの変更・解約</a>
+    </fieldset>
     <fieldset id="cloudBox" class="cloudbox" hidden>
       <legend>アカウント</legend>
       <p>ログイン中：<b id="cloudEmail"></b></p>
@@ -513,11 +534,11 @@
 
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="core.js?v=20261218c"></script>
-<script src="xlsx.js?v=20261218c"></script>
-<script src="app.js?v=20261218c"></script>
-<script src="cloud.js?v=20261218c"></script>
-<script src="pdf.js?v=20261218c"></script>
+<script src="core.js?v=20261218d"></script>
+<script src="xlsx.js?v=20261218d"></script>
+<script src="app.js?v=20261218d"></script>
+<script src="cloud.js?v=20261218d"></script>
+<script src="pdf.js?v=20261218d"></script>
 <script>
   // 電波がなくても開けるように（https のときだけ）
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
