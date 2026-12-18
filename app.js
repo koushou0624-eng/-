@@ -2413,7 +2413,7 @@
   $('#addLease').addEventListener('click', () => {
     const c = cur(), v = $('#leasePreset').value, p = v === 'custom' ? null : (state.settings.leasePresets || [])[+v];
     const l = { id: uid(), name: p ? p.name : '', company: '', start: c.startDate && c.startDate <= todayIso() ? c.startDate : todayIso(), end: '',
-      daily: p ? p.daily : '', monthly: p ? p.monthly : '', th: p ? p.th : 20, transport: p ? p.transport : '', other: '' };
+      daily: p ? p.daily : '', monthly: p ? p.monthly : '', th: p ? p.th : 20, transport: p ? p.transport : '', other: p && p.other ? p.other : '' };
     leasesOf(c).push(l); save(); renderAll();
     document.querySelector(`[data-lid="${l.id}"]`)?.scrollIntoView({ block: 'center' });
   });
