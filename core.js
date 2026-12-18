@@ -147,7 +147,8 @@
     if (res.ongoing && segs.length > 1 && last.d <= 3) res.newMonth = { prev: segs[segs.length - 2], cur: last };
     return res;
   }
-  const caseName = (c) => `${c.clientName || '（施主未入力）'}様邸`;
+  // 現場名があればそのまま、なければ「〇〇様邸」
+  const caseName = (c) => (c.siteName ? String(c.siteName) : `${c.clientName || '（施主未入力）'}様邸`);
 
   // ---------- LINE で送られた「捨てた記録」を読み取る ----------
   // 例：「ヒラヤマ 住吉区 シバ 3t」「住吉 ミンチ 2.4トン 平山」「11/8 山田邸 有筋 4t」
@@ -196,7 +197,7 @@
     const start = c.startDate ? new Date(c.startDate + 'T00:00:00') : null;
     return (!end || end >= addDays(isoOf(now), -21)) && (!start || start <= addDays(isoOf(now), 14));
   };
-  const caseLabel = (c) => `${caseName(c)}${c.siteAddress ? '（' + c.siteAddress + '）' : ''}`;
+  const caseLabel = (c) => `${caseName(c)}${c.siteAddress && c.siteAddress !== c.siteName ? '（' + c.siteAddress + '）' : ''}`;
 
   // 単価：処分場ごとの単価 → 標準の単価。単位（円/t・円/kg・円/㎥）も種類・処分場ごとに決められる
   const stdUnit = (s, type) => ((s.priceUnits || {})[type]) || (PIECE_UNITS.includes((WT[type] || {}).unit) ? WT[type].unit : (WT[type] || {}).unit === '㎥' ? '㎥' : 't');
@@ -347,7 +348,7 @@
       let sc = 0;
       tokens.filter((tok) => !used.has(tok)).forEach((tok) => {
         const k = squash(tok);
-        sc = Math.max(sc, overlap(k, squash(c.siteAddress)), overlap(k, squash(c.clientName)), overlap(k, squash(c.estimateNo)));
+        sc = Math.max(sc, overlap(k, squash(c.siteAddress)), overlap(k, squash(c.siteName)), overlap(k, squash(c.clientName)), overlap(k, squash(c.estimateNo)));
       });
       return { c, sc };
     }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc);
@@ -364,7 +365,7 @@
       const strip = (tok) => {
         if (!target) return tok;
         let out = tok;
-        [target.siteAddress, target.clientName].forEach((f) => {
+        [target.siteAddress, target.siteName, target.clientName].forEach((f) => {
           const k = kana(f || '').replace(/\s/g, '');
           for (let len = Math.min(out.length, k.length); len >= 2; len--) {
             let hit = '';

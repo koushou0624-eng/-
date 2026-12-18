@@ -269,7 +269,7 @@
   // ---------- 描画 ----------
   function renderCaseSelect() {
     const sel = $('#caseSelect');
-    sel.innerHTML = sitesOnly().map((c) => `<option value="${c.id}" ${c.id === state.currentId ? 'selected' : ''}>${esc(c.clientName ? c.clientName + '様邸' : '（名前未入力の現場）')}${c.siteAddress ? '（' + esc(c.siteAddress) + '）' : ''}</option>`).join('');
+    sel.innerHTML = sitesOnly().map((c) => `<option value="${c.id}" ${c.id === state.currentId ? 'selected' : ''}>${esc(c.siteName || (c.clientName ? c.clientName + '様邸' : '（名前未入力の現場）'))}${c.siteAddress ? '（' + esc(c.siteAddress) + '）' : ''}</option>`).join('');
   }
 
   function renderSchedule(c) {
@@ -439,7 +439,7 @@
   const manifestsOf = (c) => (Array.isArray(c.manifests) ? c.manifests : (c.manifests = []));
   const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const todayIso = () => isoOf(new Date());
-  const caseName = (c) => `${c.clientName || '（施主未入力）'}様邸`;
+  const caseName = (c) => KJCore.caseName(c);
 
   const plus3BizDays = KJCore.plus3BizDays;
   // 返送・報告の期限と状態（計算は core.js）
@@ -1161,7 +1161,7 @@
     const chips = GROUPS[g].tabs.length > 1 ? `<div class="chips-row">${GROUPS[g].tabs.map((t) => `<button type="button" data-go="${t}" class="${t === tab ? 'on' : ''}">${TAB_LABELS[t]}</button>`).join('')}</div>` : '';
     box.hidden = false;
     box.innerHTML = `<button type="button" class="back" data-back>‹ 現場の一覧</button>
-      <h1 class="site-name">${esc(c.clientName ? c.clientName + '様邸' : '名前未入力の現場')}</h1>
+      <h1 class="site-name">${esc((c.siteName || (c.clientName ? c.clientName + '様邸' : '名前未入力の現場')))}</h1>
       <p class="site-sub">${esc(sub)}</p>
       <div class="seg4 seg5">${Object.keys(GROUPS).filter((k) => !GROUPS[k].hidden).map((k) => `<button type="button" data-group="${k}" class="${k === g ? 'on' : ''}">${GROUPS[k].label}</button>`).join('')}</div>${chips}`;
   }
@@ -1305,7 +1305,7 @@
       <ul class="rows site-rows">${shown.length ? shown.map((c) => {
         const [k, label] = caseStatus(c), d = monthDisp(c, ym), pr = period(c), nx = nextTodo(c);
         return `<li><button type="button" class="row" data-open="${c.id}"><span class="dot ${k}"></span>
-          <span class="r-main"><span class="r-title">${esc(c.clientName ? c.clientName + '様邸' : '名前未入力の現場')}</span><span class="r-sub">${esc([c.siteAddress, label].filter(Boolean).join('・'))}</span>
+          <span class="r-main"><span class="r-title">${esc((c.siteName || (c.clientName ? c.clientName + '様邸' : '名前未入力の現場')))}</span><span class="r-sub">${esc([c.siteAddress !== c.siteName && c.siteAddress, label].filter(Boolean).join('・'))}</span>
           ${pr && k === 'live' ? `<span class="prog"><span class="pbar"><i style="width:${pr.pct}%"></i></span><span>${pr.day}日目／${pr.total}日</span></span>` : ''}
           <span class="rchips">${nx ? `<span class="rc ${nx.cls}">${esc(nx.title)} ${esc(nx.label)}</span>` : ''}${d.n ? `<span class="rc">処分 ${tTxt(d.t)}・¥${yen(d.cost)}</span>` : ''}${(() => { const l = laborSummary(c); return l.total ? `<span class="rc">人件費 ¥${yen(l.total)}${l.today ? `（今日${l.today.n}人）` : ''}</span>` : ''; })()}</span></span>
           <span class="chev">›</span></button></li>`;
@@ -1354,7 +1354,7 @@
       .sort((x, y) => String(y.m.lineAt || y.m.date).localeCompare(String(x.m.lineAt || x.m.date)));
     $('#lineLogOut').innerHTML = `<h1 class="h-date">LINEの記録</h1>
       <p class="h-sub">公式LINEに送られた記録です（全部の現場）。押すとその現場が開きます。</p>
-      <ul class="rows">${list.map(({ c, m }) => `<li><button type="button" class="row" data-open="${c.id}"><span class="r-main"><span class="r-title">${wchip(m.type)}${m.grade ? ` <b class="gr">${m.grade}</b>` : ""} ${qtyText(m)}</span><span class="r-sub">${md(m.date)}・${esc(c.clientName ? c.clientName + '様邸' : '名前未入力の現場')}・${esc(m.disposer || '処分場未入力')}</span></span><span class="r-num"><b>¥${yen(dispOf(m))}</b></span></button></li>`).join('')
+      <ul class="rows">${list.map(({ c, m }) => `<li><button type="button" class="row" data-open="${c.id}"><span class="r-main"><span class="r-title">${wchip(m.type)}${m.grade ? ` <b class="gr">${m.grade}</b>` : ""} ${qtyText(m)}</span><span class="r-sub">${md(m.date)}・${esc((c.siteName || (c.clientName ? c.clientName + '様邸' : '名前未入力の現場')))}・${esc(m.disposer || '処分場未入力')}</span></span><span class="r-num"><b>¥${yen(dispOf(m))}</b></span></button></li>`).join('')
         || '<li class="empty-row">まだありません。運転手さんが公式LINEに「ヒラヤマ 伏見 シバ 3t」のように送ると、ここに入ります。</li>'}</ul>
       <button type="button" class="btn ghost wide" data-tolink>LINEの連携・運転手さんの追加 ›</button>`;
   }
@@ -1528,7 +1528,7 @@
     e.preventDefault();
     const c = newCase();
     Object.assign(c, {
-      clientName: $('#cqName').value.trim().replace(/様邸$|様$/, ''), siteAddress: $('#cqAddr').value.trim(),
+      siteName: $('#cqSite').value.trim(), clientName: $('#cqName').value.trim().replace(/様邸$|様$/, ''), siteAddress: $('#cqAddr').value.trim(),
       structure: (document.querySelector('#cqStruct button.on') || {}).dataset?.v || 'wood',
       floorArea: $('#cqArea').value, startDate: $('#cqStart').value, endDate: $('#cqEnd').value,
       contractAmount: $('#cqAmount').value, contractTax: (document.querySelector('#cqTax button.on') || {}).dataset?.v || 'ex',
@@ -1593,7 +1593,7 @@
       <div class="seg4 mon-seg seg6">${KEYS.map(([k, l]) => `<button type="button" data-mkey="${k}" class="${k === monthlyKey ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="sec-label">${KEYS.find((x) => x[0] === monthlyKey)[1]}が多い順</p>
       ${rows.length ? `<ul class="rows mon-rows">${rows.map((r) => `<li><button type="button" class="mrow" data-mopen="${r.c.id}">
-        <span class="mr-top"><span class="mr-name">${esc(caseName(r.c))}<small>${esc(r.c.siteAddress || '')}</small></span><b class="${r[monthlyKey] < 0 ? 'minus' : ''}">${sy(r[monthlyKey])}</b><span class="chev">›</span></span>
+        <span class="mr-top"><span class="mr-name">${esc(caseName(r.c))}<small>${esc(r.c.siteAddress !== r.c.siteName ? r.c.siteAddress || '' : '')}</small></span><b class="${r[monthlyKey] < 0 ? 'minus' : ''}">${sy(r[monthlyKey])}</b><span class="chev">›</span></span>
         <span class="pbar ${r[monthlyKey] < 0 ? 'neg' : ''}"><i style="width:${Math.round(Math.abs(r[monthlyKey]) / max * 100)}%"></i></span>
         <span class="mon-break">${r.sales ? `<span class="${monthlyKey === 'sales' ? 'on' : ''}">売上 ¥${yen(r.sales)}</span>` : ''}<span class="${monthlyKey === 'disp' ? 'on' : ''}">処分 ¥${yen(r.disp)}${r.t ? `（${tTxt(r.t)}）` : ''}</span><span class="${monthlyKey === 'labor' ? 'on' : ''}">人件費 ¥${yen(r.labor)}</span><span class="${monthlyKey === 'exp' ? 'on' : ''}">経費 ¥${yen(r.exp)}</span><span class="${monthlyKey === 'lease' ? 'on' : ''}">リース ¥${yen(r.lease)}</span><span class="mr-total ${monthlyKey === 'total' ? 'on' : ''}">かかった ¥${yen(r.total)}</span>${monthlyKey !== 'profit' && r.sales ? `<span class="mr-total">利益 ${sy(r.profit)}</span>` : ''}</span>
       </button></li>`).join('')}</ul>`
@@ -1727,7 +1727,7 @@
   const STRUCT_S = { wood: '木造', steel: '鉄骨造', rc: 'RC造', src: 'SRC造' };
   const ASB_S = { none: '含有なし', level3: 'あり（レベル3）', level12: 'あり（レベル1・2）', unknown: '未調査' };
   const INFO_PARTS = [
-    ['client', '施主（お客さま）', (c) => [c.clientName && c.clientName + ' 様', c.clientTel, c.clientAddress].filter(Boolean).join('・'), (c) => !c.clientName],
+    ['client', '現場名・施主', (c) => [c.siteName && `現場名 ${c.siteName}`, c.clientName && c.clientName + ' 様', c.clientTel, c.clientAddress].filter(Boolean).join('・'), (c) => !c.clientName && !c.siteName],
     ['building', '解体する建物', (c) => [c.siteAddress, STRUCT_S[c.structure], c.floors && c.floors + '階', num(c.floorArea) ? c.floorArea + '㎡' : '', c.builtYear && c.builtYear + '年築'].filter(Boolean).join('・'), (c) => !c.siteAddress || !num(c.floorArea)],
     ['site', '現場の条件', (c) => [c.noHeavy && '重機が入れない', c.narrowRoad && '道路が狭い', num(c.debrisM3) && `残置物${c.debrisM3}㎥`, num(c.blockM) && `ブロック塀${c.blockM}m`, num(c.concreteM2) && `土間${c.concreteM2}㎡`, num(c.trees) && `庭木${c.trees}本`].filter(Boolean).join('・') || 'とくになし', () => false],
     ['asbestos', 'アスベスト', (c) => ASB_S[c.asbestos] + (num(c.asbestosM2) ? `・${c.asbestosM2}㎡` : ''), (c) => c.asbestos === 'unknown'],

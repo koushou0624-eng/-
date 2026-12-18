@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261207l">
+<link rel="stylesheet" href="style.css?v=20261218a">
 </head>
 <body>
 <!-- オープニング動画 -->
@@ -170,6 +170,7 @@
   <form id="caseQuick" class="sheet" role="dialog" aria-label="新しい現場" novalidate>
     <div class="sheet-head"><div class="sheet-title">新しい現場</div><button type="button" class="x" data-close aria-label="閉じる"></button></div>
     <p class="hint">ここだけ入れれば始められます。ほかの情報は、あとから「情報」でいつでも入れられます。</p>
+    <label>現場名<input id="cqSite" autocomplete="off" placeholder="例 鶴見区・山科花山（なければ空でOK）"></label>
     <label>施主のお名前<span class="suffix-wrap"><input id="cqName" autocomplete="off" placeholder="例 山田"><span class="suffix">様邸</span></span></label>
     <label>現場の住所<input id="cqAddr" autocomplete="off" placeholder="例 大阪市住吉区〇〇1-2-3"></label>
     <div class="field"><div class="flabel">元請（元請けの会社）</div>
@@ -195,8 +196,9 @@
     <p class="hint">ここに入力するだけで、ほかのタブの書類が全部自動で作られます（入力内容はこの端末のブラウザに自動保存）。</p>
     <form id="caseForm" class="grid">
       <fieldset data-part="client">
-        <legend>施主（発注者）</legend>
-        <label>氏名・社名<input name="clientName" placeholder="山田 太郎"></label>
+        <legend>現場名・施主（発注者）</legend>
+        <label>現場名<input name="siteName" placeholder="例 鶴見区（入れるとこの名前で表示。空なら「施主名＋様邸」）"></label>
+        <label>施主の氏名・社名<input name="clientName" placeholder="山田 太郎"></label>
         <label>住所<input name="clientAddress" placeholder="東京都〇〇区〇〇1-2-3"></label>
         <label>電話<input name="clientTel" type="tel" inputmode="tel" placeholder="090-0000-0000"></label>
       </fieldset>
@@ -511,11 +513,11 @@
 
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="core.js?v=20261207l"></script>
-<script src="xlsx.js?v=20261207l"></script>
-<script src="app.js?v=20261207l"></script>
-<script src="cloud.js?v=20261207l"></script>
-<script src="pdf.js?v=20261207l"></script>
+<script src="core.js?v=20261218a"></script>
+<script src="xlsx.js?v=20261218a"></script>
+<script src="app.js?v=20261218a"></script>
+<script src="cloud.js?v=20261218a"></script>
+<script src="pdf.js?v=20261218a"></script>
 <script>
   // 電波がなくても開けるように（https のときだけ）
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
