@@ -7,6 +7,6 @@ window.KJ_CONFIG = {
   billing: {
     monthlyUrl: 'https://buy.stripe.com/9B64gz4nY7sC4r03Q91B600', // 月払い 3,880円＋税
     yearlyUrl: 'https://buy.stripe.com/cNifZh4nY6oy5v40DX1B601', // 年払い 38,800円＋税
-    portalUrl: '', // カスタマーポータル（解約・カード変更）
+    portalUrl: 'https://billing.stripe.com/p/login/9B64gz4nY7sC4r03Q91B600', // カスタマーポータル（解約・カード変更）
   },
 };
