@@ -5,8 +5,8 @@ window.KJ_CONFIG = {
   supabaseKey: 'sb_publishable_g_LOR6wbhJWUp2OqejmINg_EvFdHmaJ',
   // お支払い（Stripe）。Stripe で作った支払いページ（Payment Link）と、解約・カード変更のページのアドレス
   billing: {
-    monthlyUrl: '', // 月払い 3,880円＋税
-    yearlyUrl: '', // 年払い 38,800円＋税
+    monthlyUrl: 'https://buy.stripe.com/9B64gz4nY7sC4r03Q91B600', // 月払い 3,880円＋税
+    yearlyUrl: 'https://buy.stripe.com/cNifZh4nY6oy5v40DX1B601', // 年払い 38,800円＋税
     portalUrl: '', // カスタマーポータル（解約・カード変更）
   },
 };
